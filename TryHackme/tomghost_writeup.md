@@ -36,8 +36,8 @@
 
 ## Progress Checklist
 
-- [x] Port scan — SSH (22), tcpwrapped (53), AJP (8009), Tomcat (8080)
-- [x] Feroxbuster on port 8080 — standard Tomcat docs/examples, nothing custom
+- [x] Port scan: SSH (22), tcpwrapped (53), AJP (8009), Tomcat (8080)
+- [x] Feroxbuster on port 8080: standard Tomcat docs/examples, nothing custom
 - [x] Identified Tomcat 9.0.30 + exposed AJP 8009 → Ghostcat (CVE-2020-1938)
 - [x] Ran `ajpShooter.py` to read `/WEB-INF/web.xml` via AJP
 - [x] Found SSH credentials (`skyfuck`) embedded in `web.xml` description tag
@@ -46,7 +46,7 @@
 - [x] Exfiltrated both files via base64 + Netcat
 - [x] `gpg2john` + John the Ripper → GPG key passphrase `alexandru`
 - [x] Imported GPG key, decrypted `credential.pgp` → `merlin`'s SSH password
-- [x] SSH login as `merlin` — retrieved user flag
+- [x] SSH login as `merlin`: retrieved user flag
 - [x] `sudo -l` → `zip` with NOPASSWD
 - [x] GTFOBins zip symlink trick → root shell
 - [x] Retrieved root flag
@@ -55,24 +55,24 @@
 
 ## 🛠️ Tools Used
 
-- 🔎 RustScan + Nmap — port scanning and service detection
-- 🕷️ Feroxbuster — web directory enumeration
-- 🐍 ajpShooter.py — Ghostcat (CVE-2020-1938) AJP file read exploit
-- 🔑 SSH — credential-based shell access
-- 🔓 gpg2john + John the Ripper — GPG private key passphrase cracking
-- 🔐 GPG — decrypting the credential file
+- 🔎 RustScan + Nmap: port scanning and service detection
+- 🕷️ Feroxbuster: web directory enumeration
+- 🐍 ajpShooter.py: Ghostcat (CVE-2020-1938) AJP file read exploit
+- 🔑 SSH: credential-based shell access
+- 🔓 gpg2john + John the Ripper: GPG private key passphrase cracking
+- 🔐 GPG: decrypting the credential file
 
 ---
 
 ## ⚡ TL;DR
 
-Tomcat 9.0.30 with AJP exposed on port 8009 is vulnerable to Ghostcat (CVE-2020-1938) — an unauthenticated file read via the AJP protocol. Reading `/WEB-INF/web.xml` leaked SSH credentials directly in the file's description tag. From there, two encrypted files (a PGP-encrypted credential and a GPG private key) were exfiltrated via base64-over-netcat, the GPG passphrase cracked with John, and the decrypted credential gave SSH access to a second user. `sudo zip` with the classic symlink/shell trick finished the job.
+Tomcat 9.0.30 with AJP exposed on port 8009 is vulnerable to Ghostcat (CVE-2020-1938): an unauthenticated file read via the AJP protocol. Reading `/WEB-INF/web.xml` leaked SSH credentials directly in the file's description tag. From there, two encrypted files (a PGP-encrypted credential and a GPG private key) were exfiltrated via base64-over-netcat, the GPG passphrase cracked with John, and the decrypted credential gave SSH access to a second user. `sudo zip` with the classic symlink/shell trick finished the job.
 
 ---
 
 ## 📖 Introduction
 
-Today's target is **Tomghost** — a box built entirely around one specific, well-documented CVE: Ghostcat. Apache Tomcat's AJP connector, when left exposed without authentication, allows an attacker to read any file within the web application context — no credentials required. This box demonstrates exactly how dangerous that primitive is: one file read exposes a username and password pair, planted directly in a configuration file by the box author as the "treasure" Ghostcat reveals. From there it's a fairly standard chain of file exfiltration, GPG cracking, and a `sudo zip` escalation that's been a GTFOBins staple for years.
+Today's target is **Tomghost**: a box built entirely around one specific, well-documented CVE: Ghostcat. Apache Tomcat's AJP connector, when left exposed without authentication, allows an attacker to read any file within the web application context, no credentials required. This box demonstrates exactly how dangerous that primitive is: one file read exposes a username and password pair, planted directly in a configuration file by the box author as the "treasure" Ghostcat reveals. From there it's a fairly standard chain of file exfiltration, GPG cracking, and a `sudo zip` escalation that's been a GTFOBins staple for years.
 
 ### Prerequisites
 
@@ -106,7 +106,7 @@ The pairing of **AJP on 8009** and **Tomcat 9.0.30** is the entire story of this
 
 ### Web Directory Enumeration
 
-Feroxbuster on port 8080 returns the standard Tomcat installation — documentation, example apps, the manager interface (403 forbidden, as expected without credentials). Nothing custom was deployed. The vulnerability isn't in any web content; it's in the AJP connector itself.
+Feroxbuster on port 8080 returns the standard Tomcat installation: documentation, example apps, the manager interface (403 forbidden, as expected without credentials). Nothing custom was deployed. The vulnerability isn't in any web content; it's in the AJP connector itself.
 
 ---
 
@@ -114,9 +114,9 @@ Feroxbuster on port 8080 returns the standard Tomcat installation — documentat
 
 *(~8 mins into the box)*
 
-### Ghostcat — CVE-2020-1938
+### Ghostcat: CVE-2020-1938
 
-**What is Ghostcat?** The AJP protocol is designed for communication *between* a web server (like Apache HTTPD) and Tomcat's servlet container — it's meant to be used internally, not exposed to the public internet. When AJP is reachable externally and Tomcat's `requestedSessionId` and file-read attributes aren't properly restricted, an attacker can request arbitrary files from within the web application's `WEB-INF` directory — including configuration files — entirely without authentication. This is classified as a file read/inclusion vulnerability, and depending on the application, it can be escalated to remote code execution if file upload functionality also exists.
+**What is Ghostcat?** The AJP protocol is designed for communication *between* a web server (like Apache HTTPD) and Tomcat's servlet container: it's meant to be used internally, not exposed to the public internet. When AJP is reachable externally and Tomcat's `requestedSessionId` and file-read attributes aren't properly restricted, an attacker can request arbitrary files from within the web application's `WEB-INF` directory (including configuration files) entirely without authentication. This is classified as a file read/inclusion vulnerability, and depending on the application, it can be escalated to remote code execution if file upload functionality also exists.
 
 *Downloading the public Ghostcat exploit tool:*
 
@@ -140,7 +140,7 @@ python3 ajpShooter.py http://10.49.139.97 8009 /WEB-INF/web.xml read
 </web-app>
 ```
 
-Credentials sitting directly inside the application's deployment descriptor — about as deliberate a placement as a CTF box can manage. Username `skyfuck`, password `8730281lkjlkjdqlksalks`.
+Credentials sitting directly inside the application's deployment descriptor, about as deliberate a placement as a CTF box can manage. Username `skyfuck`, password `8730281lkjlkjdqlksalks`.
 
 ### Credentials Found
 
@@ -170,11 +170,11 @@ skyfuck@ubuntu:~$ cat /home/merlin/user.txt
 THM{GhostCat_1s_so_cr4sy}
 ```
 
-The user flag is readable directly without any further escalation — `merlin`'s home directory permissions allow it. The two files in `skyfuck`'s home (`credential.pgp` and `tryhackme.asc`) are the path forward to a proper shell as `merlin`.
+The user flag is readable directly without any further escalation: `merlin`'s home directory permissions allow it. The two files in `skyfuck`'s home (`credential.pgp` and `tryhackme.asc`) are the path forward to a proper shell as `merlin`.
 
 ### File Exfiltration via Base64 + Netcat
 
-There's no SCP/SFTP convenience here — files are pulled out manually by base64-encoding them on the target and piping the output to a netcat connection back to the attacking machine.
+There's no SCP/SFTP convenience here: files are pulled out manually by base64-encoding them on the target and piping the output to a netcat connection back to the attacking machine.
 
 *On the target, encoding and sending each file:*
 
@@ -197,13 +197,13 @@ base64 -d tryhackme.asc.b64 > tryhackme.asc
 
 ---
 
-## 📈 Escalation — skyfuck → merlin
+## 📈 Escalation: skyfuck → merlin
 
 *(~20 mins into the box)*
 
 ### GPG Key Passphrase Cracking
 
-`tryhackme.asc` is a GPG private key (ASCII-armoured). `credential.pgp` is presumably encrypted with the corresponding public key — meaning the private key's passphrase needs cracking first.
+`tryhackme.asc` is a GPG private key (ASCII-armoured). `credential.pgp` is presumably encrypted with the corresponding public key, meaning the private key's passphrase needs cracking first.
 
 *Converting the GPG key for John:*
 
@@ -224,7 +224,7 @@ Passphrase: `alexandru`.
 gpg --import tryhackme.asc
 ```
 
-The first import attempt returned "Operation cancelled" — a GPG-agent passphrase prompt was dismissed inadvertently. Running the import a second time and providing the passphrase correctly succeeded:
+The first import attempt returned "Operation cancelled": a GPG-agent passphrase prompt was dismissed inadvertently. Running the import a second time and providing the passphrase correctly succeeded:
 
 ```
 gpg: key 8F3DA3DEC6707170: secret key imported
@@ -255,11 +255,11 @@ user.txt
 
 ---
 
-## 📈 Escalation — merlin → root
+## 📈 Escalation: merlin → root
 
 *(~25 mins into the box)*
 
-### sudo zip — GTFOBins
+### sudo zip: GTFOBins
 
 ```bash
 sudo -l
@@ -270,7 +270,7 @@ User merlin may run the following commands on ubuntu:
     (root : root) NOPASSWD: /usr/bin/zip
 ```
 
-**Why is `sudo zip` dangerous?** `zip` supports a testing mode (`-T`) that, on failure, can execute an arbitrary command specified with `-TT`. This was originally intended to let users specify a custom unzip test command — but it executes that command as a shell call with no restriction on what it contains. When `zip` runs as root via `sudo`, the test command also runs as root.
+**Why is `sudo zip` dangerous?** `zip` supports a testing mode (`-T`) that, on failure, can execute an arbitrary command specified with `-TT`. This was originally intended to let users specify a custom unzip test command, but it executes that command as a shell call with no restriction on what it contains. When `zip` runs as root via `sudo`, the test command also runs as root.
 
 *The GTFOBins one-liner:*
 
@@ -314,11 +314,11 @@ The complete attack chain:
 
 ### GPG Import "Operation Cancelled"
 
-The first `gpg --import tryhackme.asc` attempt failed with "Operation cancelled" — GPG's pinentry agent prompted for the passphrase in a way that got dismissed (likely a terminal/TTY interaction issue rather than a wrong passphrase). Simply re-running the exact same import command a second time succeeded cleanly. No configuration change was needed — just a retry.
+The first `gpg --import tryhackme.asc` attempt failed with "Operation cancelled": GPG's pinentry agent prompted for the passphrase in a way that got dismissed (likely a terminal/TTY interaction issue rather than a wrong passphrase). Simply re-running the exact same import command a second time succeeded cleanly. No configuration change was needed: just a retry.
 
 ### Searching for a Public Exploit for Tomcat 9.0.30 Directly
 
-Initial searches focused on Tomcat-version-specific RCEs rather than the AJP connector. Tomcat 9.0.30 itself has no major unauthenticated RCE in that exact version. The actual vulnerability (Ghostcat) is a connector-level issue affecting *any* Tomcat version with AJP exposed, regardless of the HTTP-facing version number — a reminder to check exposed *protocols*, not just the headline web server version.
+Initial searches focused on Tomcat-version-specific RCEs rather than the AJP connector. Tomcat 9.0.30 itself has no major unauthenticated RCE in that exact version. The actual vulnerability (Ghostcat) is a connector-level issue affecting *any* Tomcat version with AJP exposed, regardless of the HTTP-facing version number, a reminder to check exposed *protocols*, not just the headline web server version.
 
 ---
 
@@ -335,7 +335,7 @@ Initial searches focused on Tomcat-version-specific RCEs rather than the AJP con
 
 | Vulnerability | Severity | Mitigation |
 | --- | --- | --- |
-| Ghostcat (CVE-2020-1938) — AJP exposed without auth | Critical | Update Tomcat to a patched version (9.0.31+, 8.5.51+, 7.0.100+); disable the AJP connector entirely if not needed; if required, bind it to localhost only and set `requiredSecret` |
+| Ghostcat (CVE-2020-1938): AJP exposed without auth | Critical | Update Tomcat to a patched version (9.0.31+, 8.5.51+, 7.0.100+); disable the AJP connector entirely if not needed; if required, bind it to localhost only and set `requiredSecret` |
 | Credentials embedded in `web.xml` description tag | Critical | Never store credentials in application configuration files, especially ones potentially exposed via file-read vulnerabilities |
 | Sensitive encrypted files left in a user's home directory | Medium | Restrict home directory permissions; don't leave decryption-pending sensitive files lying around indefinitely |
 | Weak GPG key passphrase (`alexandru`) crackable via rockyou.txt | High | Use a long, randomly generated passphrase for any GPG/PGP key |
@@ -345,13 +345,13 @@ Initial searches focused on Tomcat-version-specific RCEs rather than the AJP con
 
 ## 💡 Key Takeaway
 
-> 💡 **Takeaway:** Always check exposed protocols, not just the headline application version — Ghostcat is a connector-level vulnerability that exists independently of which Tomcat version is serving HTTP traffic. AJP was never meant to face the public internet; its mere presence on an externally reachable port is itself the vulnerability, regardless of what patches are applied elsewhere.
+> 💡 **Takeaway:** Always check exposed protocols, not just the headline application version: Ghostcat is a connector-level vulnerability that exists independently of which Tomcat version is serving HTTP traffic. AJP was never meant to face the public internet; its mere presence on an externally reachable port is itself the vulnerability, regardless of what patches are applied elsewhere.
 
 ---
 
 ## 🔁 If I Did It Again
 
-Check for AJP (port 8009) immediately whenever Tomcat is identified, before searching for version-specific Tomcat RCEs — Ghostcat affects a much wider range of deployments than any single CVE tied to a specific Tomcat release, and it's usually the faster path in.
+Check for AJP (port 8009) immediately whenever Tomcat is identified, before searching for version-specific Tomcat RCEs: Ghostcat affects a much wider range of deployments than any single CVE tied to a specific Tomcat release, and it's usually the faster path in.
 
 ---
 

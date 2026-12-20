@@ -1,4 +1,4 @@
-# THM — RazorBlack
+# THM: RazorBlack
 
 ```
 ██████╗  █████╗ ███████╗ ██████╗ ██████╗ ██████╗ ██╗      █████╗  ██████╗██╗  ██╗
@@ -34,7 +34,7 @@
 
 ## Progress Checklist
 
-- [x] Port scan — a Windows DC (`raz0rblack.thm`, host `HAVEN-DC`) with LDAP, Kerberos, SMB and an open NFS export
+- [x] Port scan: a Windows DC (`raz0rblack.thm`, host `HAVEN-DC`) with LDAP, Kerberos, SMB and an open NFS export
 - [x] Mounted the NFS export as root; read `employee_status.xlsx` (a staff list) and `sbradley.txt` (**the flag**, found this way)
 - [x] Built a username list from the staff names, found valid accounts over Kerberos
 - [x] AS-REP roasted `twilliams` (no pre-auth required) and cracked the ticket
@@ -42,7 +42,7 @@
 - [x] `evil-winrm` as `xyan1d3`; `whoami /priv` shows **SeBackupPrivilege**
 - [x] Found an SMB `trash` share on the DC holding a narrative chat log and an encrypted backup of `ntds.dit` + the `SYSTEM` hive
 - [x] Abused SeBackupPrivilege with `diskshadow` + `robocopy` to copy the live, normally-locked `ntds.dit` and `SYSTEM` hive off the DC
-- [x] Ran `secretsdump` offline against the copied files and recovered every domain account's NT hash, including the Administrator's — full domain compromise
+- [x] Ran `secretsdump` offline against the copied files and recovered every domain account's NT hash, including the Administrator's: full domain compromise
 
 ---
 
@@ -65,7 +65,7 @@
 
 ## TL;DR
 
-An NFS export is mountable with no authentication and no squashing, so reading it as root gets a staff list and the room's flag directly. The staff list becomes a username wordlist; one account, `twilliams`, has no Kerberos pre-auth and AS-REP roasts straight to a cracked password. That account's LDAP access reveals another account, `xyan1d3`, with an SPN; Kerberoasting and cracking it gives a shell over WinRM. That shell holds `SeBackupPrivilege`, which — combined with `diskshadow` to expose a volume shadow copy and `robocopy` to bypass file locks — lets a normal user copy the live `ntds.dit` and `SYSTEM` hive off a live Domain Controller. Running `secretsdump` against those files offline recovers every account's NT hash, including the Administrator's: full domain compromise, no exploit required, just abused privileges end to end.
+An NFS export is mountable with no authentication and no squashing, so reading it as root gets a staff list and the room's flag directly. The staff list becomes a username wordlist; one account, `twilliams`, has no Kerberos pre-auth and AS-REP roasts straight to a cracked password. That account's LDAP access reveals another account, `xyan1d3`, with an SPN; Kerberoasting and cracking it gives a shell over WinRM. That shell holds `SeBackupPrivilege`, which, combined with `diskshadow` to expose a volume shadow copy and `robocopy` to bypass file locks, lets a normal user copy the live `ntds.dit` and `SYSTEM` hive off a live Domain Controller. Running `secretsdump` against those files offline recovers every account's NT hash, including the Administrator's: full domain compromise, no exploit required, just abused privileges end to end.
 
 ## Introduction
 
@@ -123,7 +123,7 @@ sudo cat /mnt/raz0r/sbradley.txt
 THM{ab53e05c9a98def00314a14ccbfa8104}
 ```
 
-That's the room's flag, found at the very start of the box. `employee_status.xlsx` is the real foothold material — a staff roster:
+That's the room's flag, found at the very start of the box. `employee_status.xlsx` is the real foothold material: a staff roster:
 
 ```
 Name's                               Role
@@ -193,9 +193,9 @@ whoami /priv
 SeBackupPrivilege    Back up files and directories    Enabled
 ```
 
-SeBackupPrivilege lets its holder read **any** file on the system regardless of its ACL — including files a normal user, even an administrator without the right, could never open, like a live `ntds.dit` which Windows keeps locked while the DC is running.
+SeBackupPrivilege lets its holder read **any** file on the system regardless of its ACL, including files a normal user, even an administrator without the right, could never open, like a live `ntds.dit` which Windows keeps locked while the DC is running.
 
-Separately, enumerating other SMB shares on the DC (`10.49.175.90` in this part of the notes — a second interface/hop on the same box) turns up a `trash` share:
+Separately, enumerating other SMB shares on the DC (`10.49.175.90` in this part of the notes, a second interface/hop on the same box) turns up a `trash` share:
 
 ```bash
 smbclient -L //10.49.175.90 -U 'raz0rblack.thm/sbradley'
@@ -205,7 +205,7 @@ smbclient -L //10.49.175.90 -U 'raz0rblack.thm/sbradley'
 trash           Disk      Files Pending for deletion
 ```
 
-Connecting to it (the notes show the interactive password prompt but not what was entered — the account may simply have weak or share-level access) surfaces two things: an in-character chat log, and an encrypted zip.
+Connecting to it (the notes show the interactive password prompt but not what was entered; the account may simply have weak or share-level access) surfaces two things: an in-character chat log, and an encrypted zip.
 
 ```bash
 smbclient //10.49.175.90/trash -U 'raz0rblack.thm/sbradley'
@@ -216,7 +216,7 @@ chat_log_20210222143423.txt
 experiment_gone_wrong.zip
 ```
 
-The chat log is the room's narrative explanation for the back half of the box — an admin accusing `sbradley` of running a ZeroLogon-style exploit (CVE-2020-1472), then `sbradley` describing exactly the technique needed here: pulling `ntds.dit` and the `SYSTEM` hive and running `secretsdump.py` against them. It's flavour text, but it's also a direct hint at the intended path.
+The chat log is the room's narrative explanation for the back half of the box: an admin accusing `sbradley` of running a ZeroLogon-style exploit (CVE-2020-1472), then `sbradley` describing exactly the technique needed here: pulling `ntds.dit` and the `SYSTEM` hive and running `secretsdump.py` against them. It's flavour text, but it's also a direct hint at the intended path.
 
 ## Exploitation
 
@@ -264,13 +264,13 @@ raz0rblack.thm\sbradley:1108:...:351c839c5e02d1ed0134a383b628426e:::
 raz0rblack.thm\twilliams:1109:...:351c839c5e02d1ed0134a383b628426e:::
 ```
 
-The Administrator's NT hash (`9689931bed40ca5a2ce1218210177f0c`) is recovered without ever logging in as a privileged account — SeBackupPrivilege alone was enough for full domain compromise. From here, pass-the-hash as Administrator (or the `krbtgt` hash for a golden ticket) would give complete, standing control of the domain.
+The Administrator's NT hash (`9689931bed40ca5a2ce1218210177f0c`) is recovered without ever logging in as a privileged account: SeBackupPrivilege alone was enough for full domain compromise. From here, pass-the-hash as Administrator (or the `krbtgt` hash for a golden ticket) would give complete, standing control of the domain.
 
 ## Rabbit Holes
 
 - **The encrypted `experiment_gone_wrong.zip`:** this looked like the intended path to the same credential material, but it's genuinely encrypted and the SMB download kept timing out (`NT_STATUS_IO_TIMEOUT`, `NT_STATUS_CONNECTION_DISCONNECTED`) across several attempts. The diskshadow/robocopy route got the same files directly from the live DC without needing to crack it.
 - **`xyan1d3.xml`**, an `Export-Clixml`-serialized `PSCredential` found on disk, deliberately trolls: its username field literally reads `"Nope your flag is not here"`. It's a DPAPI-protected blob tied to that user's profile and was a dead end in these notes.
-- **`...definitely_not_a_flag.exe`** in `twilliams`'s profile — a joke filename, not a real lead.
+- **`...definitely_not_a_flag.exe`** in `twilliams`'s profile: a joke filename, not a real lead.
 - Initial anonymous LDAP and RPC enumeration (`rpcclient -U "" -N`, `netexec ldap -u '' -p ''`) were refused outright; the box requires at least one valid credential before LDAP opens up.
 
 ## Flag
@@ -290,11 +290,11 @@ The room has a single flag, found early via the NFS export. The real objective p
 
 ## Key Takeaway
 
-The headline lesson is that **SeBackupPrivilege is a direct path to Domain Admin**, full stop — it doesn't require a single exploit, CVE or misconfigured ACL beyond the privilege grant itself. `diskshadow` to expose a lock-free volume plus `robocopy`'s backup-mode copy is a complete, native-tooling-only technique for exfiltrating a live `ntds.dit`. Any time `whoami /priv` shows SeBackupPrivilege (or SeRestorePrivilege), that's worth treating as equivalent to already having Domain Admin.
+The headline lesson is that **SeBackupPrivilege is a direct path to Domain Admin**, full stop: it doesn't require a single exploit, CVE or misconfigured ACL beyond the privilege grant itself. `diskshadow` to expose a lock-free volume plus `robocopy`'s backup-mode copy is a complete, native-tooling-only technique for exfiltrating a live `ntds.dit`. Any time `whoami /priv` shows SeBackupPrivilege (or SeRestorePrivilege), that's worth treating as equivalent to already having Domain Admin.
 
 ## If I Did It Again
 
-I'd check `whoami /priv` the moment I landed a shell, rather than after exploring the filesystem for leads first — it's a two-second check that immediately tells you whether the box is going to be a privilege-abuse box. I'd also skip chasing the encrypted zip altogether, since the privilege the shell already holds makes it unnecessary.
+I'd check `whoami /priv` the moment I landed a shell, rather than after exploring the filesystem for leads first: it's a two-second check that immediately tells you whether the box is going to be a privilege-abuse box. I'd also skip chasing the encrypted zip altogether, since the privilege the shell already holds makes it unnecessary.
 
 ## Changelog
 

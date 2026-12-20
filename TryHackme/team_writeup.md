@@ -36,8 +36,8 @@
 
 ## Progress Checklist
 
-- [x] Port scan — FTP (21), SSH (22), HTTP (80)
-- [x] Added `team.thm` to `/etc/hosts` — homepage loaded
+- [x] Port scan: FTP (21), SSH (22), HTTP (80)
+- [x] Added `team.thm` to `/etc/hosts`: homepage loaded
 - [x] `robots.txt` → username `dale`
 - [x] Feroxbuster → found `/scripts/` directory
 - [x] `script.txt` revealed comment hinting at `.old` extension with credentials
@@ -49,36 +49,36 @@
 - [x] LFI → `/etc/ssh/sshd_config` → Dale's SSH private key in comment
 - [x] SSH login as `dale`
 - [x] `sudo -l` → `dale` can run `/home/gyles/admin_checks` as `gyles`
-- [x] `admin_checks` passes `$error` to shell — injected `/bin/bash` at date prompt
-- [x] Shell as `gyles` — stabilised with Python PTY
+- [x] `admin_checks` passes `$error` to shell: injected `/bin/bash` at date prompt
+- [x] Shell as `gyles`: stabilised with Python PTY
 - [x] LinPEAS → `/usr/local/bin/main_backup.sh` writable by `gyles`
 - [x] Appended bash reverse shell to `main_backup.sh`
-- [x] Cron job executed script as root — caught root shell
+- [x] Cron job executed script as root: caught root shell
 - [x] Retrieved root flag
 
 ---
 
 ## 🛠️ Tools Used
 
-- 🔎 RustScan + Nmap — port scanning and service detection
-- 🕷️ Feroxbuster — web directory enumeration
-- 📂 FTP client — authenticated file retrieval
-- 🌐 Browser / curl — LFI exploitation
-- 🐍 LinPEAS — privilege escalation enumeration
-- 🔑 SSH — authenticated shell access
-- 🐚 Netcat — reverse shell listener
+- 🔎 RustScan + Nmap: port scanning and service detection
+- 🕷️ Feroxbuster: web directory enumeration
+- 📂 FTP client: authenticated file retrieval
+- 🌐 Browser / curl: LFI exploitation
+- 🐍 LinPEAS: privilege escalation enumeration
+- 🔑 SSH: authenticated shell access
+- 🐚 Netcat: reverse shell listener
 
 ---
 
 ## ⚡ TL;DR
 
-`robots.txt` gave a username, a stale script backup exposed FTP credentials, FTP yielded a subdomain hint, and that subdomain ran a PHP page vulnerable to LFI. LFI read Dale's SSH private key out of an `sshd_config` comment. Inside as `dale`, a `sudo` rule allowed running `gyles`'s `admin_checks` script — which passed unsanitised input directly to the shell, injecting a `gyles` shell by typing `/bin/bash` at a date prompt. LinPEAS flagged a root-owned cron script writable by `gyles`. Appended a reverse shell, waited two minutes, caught root.
+`robots.txt` gave a username, a stale script backup exposed FTP credentials, FTP yielded a subdomain hint, and that subdomain ran a PHP page vulnerable to LFI. LFI read Dale's SSH private key out of an `sshd_config` comment. Inside as `dale`, a `sudo` rule allowed running `gyles`'s `admin_checks` script, which passed unsanitised input directly to the shell, injecting a `gyles` shell by typing `/bin/bash` at a date prompt. LinPEAS flagged a root-owned cron script writable by `gyles`. Appended a reverse shell, waited two minutes, caught root.
 
 ---
 
 ## 📖 Introduction
 
-Today's target is **Team** — a box that hides its credentials across four different layers: a `robots.txt` username, a `.old` script backup with FTP credentials, an FTP note pointing to a dev subdomain, and an SSH private key buried in an `sshd_config` comment. Each layer requires reading the output of the previous one carefully rather than throwing tools at it blindly. The escalation chain is equally methodical: a `sudo` rule with a command injection point, a lateral move to `gyles`, and a writable cron script completing the run to root. This box rewards patience and attention to detail more than any single clever exploit.
+Today's target is **Team**: a box that hides its credentials across four different layers: a `robots.txt` username, a `.old` script backup with FTP credentials, an FTP note pointing to a dev subdomain, and an SSH private key buried in an `sshd_config` comment. Each layer requires reading the output of the previous one carefully rather than throwing tools at it blindly. The escalation chain is equally methodical: a `sudo` rule with a command injection point, a lateral move to `gyles`, and a writable cron script completing the run to root. This box rewards patience and attention to detail more than any single clever exploit.
 
 ### Prerequisites
 
@@ -109,7 +109,7 @@ rustscan -a 10.48.187.18 -r 1-65535 --ulimit 5000 -- -Pn -sC -sV
 | 22/tcp | SSH | OpenSSH 8.2p1 Ubuntu 4ubuntu0.13 |
 | 80/tcp | HTTP | Apache httpd 2.4.41 (Ubuntu) |
 
-Three ports. FTP and HTTP both worth immediate attention. The HTTP title returns as Apache default — content is elsewhere. Anonymous FTP was blocked immediately on the first connection attempt.
+Three ports. FTP and HTTP both worth immediate attention. The HTTP title returns as Apache default: content is elsewhere. Anonymous FTP was blocked immediately on the first connection attempt.
 
 ### Virtual Host Discovery
 
@@ -154,7 +154,7 @@ read -sp "Enter Username Password: " REDACTED
 # as it has creds in
 ```
 
-The comment is explicit: there's an older version of this script with credentials, just renamed. The extension was changed — trying `.old`:
+The comment is explicit: there's an older version of this script with credentials, just renamed. The extension was changed: trying `.old`:
 
 ```
 http://team.thm/scripts/script.old
@@ -194,7 +194,7 @@ Dale
 Gyles
 ```
 
-Two key pieces: a `dev.team.thm` subdomain exists, and Dale's `id_rsa` was placed in "the relevant config file" — almost certainly `sshd_config`.
+Two key pieces: a `dev.team.thm` subdomain exists, and Dale's `id_rsa` was placed in "the relevant config file", almost certainly `sshd_config`.
 
 ```bash
 sudo echo "10.48.187.18   dev.team.thm" >> /etc/hosts
@@ -206,7 +206,7 @@ sudo echo "10.48.187.18   dev.team.thm" >> /etc/hosts
 
 *(~20 mins into the box)*
 
-### LFI — Local File Inclusion
+### LFI: Local File Inclusion
 
 **What is LFI?** When a PHP application accepts a filename via a URL parameter and passes it directly to a file-read function (`include()`, `require()`, `file_get_contents()`) without sanitisation, an attacker can substitute arbitrary paths. The server reads and returns any file the web process can access.
 
@@ -272,11 +272,11 @@ dale@ip-10-48-187-18:~$
 
 ---
 
-## 📈 Escalation — Dale → Gyles
+## 📈 Escalation: Dale → Gyles
 
 *(~27 mins into the box)*
 
-### sudo admin_checks — Shell Injection
+### sudo admin_checks: Shell Injection
 
 *Checking `dale`'s sudo permissions:*
 
@@ -313,13 +313,13 @@ gyles@ip-10-48-187-18:~$               # ^^^ gyles shell
 python3 -c 'import pty; pty.spawn("/bin/bash")'
 ```
 
-## 📈 Escalation — Gyles → Root
+## 📈 Escalation: Gyles → Root
 
 *(~30 mins into the box)*
 
-### Writable Cron Script — `/usr/local/bin/main_backup.sh`
+### Writable Cron Script: `/usr/local/bin/main_backup.sh`
 
-LinPEAS flagged `/usr/local/bin/main_backup.sh` as writable by the `editors` group — and `gyles` is a member of that group.
+LinPEAS flagged `/usr/local/bin/main_backup.sh` as writable by the `editors` group, and `gyles` is a member of that group.
 
 *Verifying group membership and file permissions:*
 
@@ -331,7 +331,7 @@ ls -la /usr/local/bin/main_backup.sh
 # -rwxrwxr-x 1 root editors ... main_backup.sh
 ```
 
-The script is owned by `root` but writable by `editors`. A cron job runs it periodically as root — making it a reliable root shell delivery mechanism.
+The script is owned by `root` but writable by `editors`. A cron job runs it periodically as root, making it a reliable root shell delivery mechanism.
 
 *Appending a reverse shell:*
 
@@ -374,11 +374,11 @@ The complete attack chain:
 
 ### Anonymous FTP Blocked
 
-First instinct on seeing port 21 was anonymous login — rejected immediately. The credentials only appeared later via the `script.old` web discovery path. Trying anonymous first is always correct; failing fast and moving on is equally correct.
+First instinct on seeing port 21 was anonymous login, rejected immediately. The credentials only appeared later via the `script.old` web discovery path. Trying anonymous first is always correct; failing fast and moving on is equally correct.
 
 ### LFI Wordlist Enumeration
 
-A large LFI path wordlist (~160 entries) was run against `script.php?page=` to probe for sensitive files. Most paths returned empty or error responses. The two productive hits — `user.txt` and `sshd_config` — came from targeted manual requests based on what was already known about the box (user `dale` from `robots.txt`, the id_rsa hint from `New_site.txt`), not from the wordlist. The lesson: known context produces better targets than generic wordlists.
+A large LFI path wordlist (~160 entries) was run against `script.php?page=` to probe for sensitive files. Most paths returned empty or error responses. The two productive hits (`user.txt` and `sshd_config`) came from targeted manual requests based on what was already known about the box (user `dale` from `robots.txt`, the id_rsa hint from `New_site.txt`), not from the wordlist. The lesson: known context produces better targets than generic wordlists.
 
 ---
 
@@ -395,7 +395,7 @@ A large LFI path wordlist (~160 entries) was run against `script.php?page=` to p
 
 | Vulnerability | Severity | Mitigation |
 | --- | --- | --- |
-| Sensitive files accessible via `robots.txt` | Low | `robots.txt` is not an access control mechanism — never list paths containing credentials or usernames; use proper authentication |
+| Sensitive files accessible via `robots.txt` | Low | `robots.txt` is not an access control mechanism: never list paths containing credentials or usernames; use proper authentication |
 | Backup script with credentials left in web-accessible directory | Critical | Never store backup files or old versions under the webroot; automate cleanup of `.old`, `.bak`, `.tmp` files before deployment |
 | LFI via unsanitised `page=` parameter | Critical | Validate `page` against an explicit allowlist of permitted filenames; never pass raw user input to PHP `include()` or `require()` |
 | SSH private key stored in `sshd_config` comment | Critical | Private keys belong only in `~/.ssh/`; they should never be pasted into configuration files, comments, or any other location |
@@ -406,13 +406,13 @@ A large LFI path wordlist (~160 entries) was run against `script.php?page=` to p
 
 ## 💡 Key Takeaway
 
-> 💡 **Takeaway:** Virtual host enumeration is an underused but essential step — the entire attack surface of this box was hidden behind a hostname that wouldn't resolve without an `/etc/hosts` entry. When a target has a domain name associated with it, always check for subdomains and alternative vhosts before concluding the web surface is limited to the IP's default response.
+> 💡 **Takeaway:** Virtual host enumeration is an underused but essential step: the entire attack surface of this box was hidden behind a hostname that wouldn't resolve without an `/etc/hosts` entry. When a target has a domain name associated with it, always check for subdomains and alternative vhosts before concluding the web surface is limited to the IP's default response.
 
 ---
 
 ## 🔁 If I Did It Again
 
-Check `robots.txt` and view-source on the homepage *before* running Feroxbuster — both the username and the hint about the scripts directory were immediately available without a scan. Also add the `dev.team.thm` vhost to `/etc/hosts` immediately after reading `New_site.txt` from FTP, rather than finishing FTP exploration first.
+Check `robots.txt` and view-source on the homepage *before* running Feroxbuster: both the username and the hint about the scripts directory were immediately available without a scan. Also add the `dev.team.thm` vhost to `/etc/hosts` immediately after reading `New_site.txt` from FTP, rather than finishing FTP exploration first.
 
 ---
 

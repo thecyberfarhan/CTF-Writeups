@@ -1,4 +1,4 @@
-# THM — Ra
+# THM: Ra
 
 ```
 ██████╗  █████╗ 
@@ -34,8 +34,8 @@
 
 ## Progress Checklist
 
-- [x] Port scan — a full Windows DC: DNS/Kerberos/LDAP/SMB, IIS on 80, Openfire on 9090, XMPP (5222/5223/5269…), WinRM 5985, RDP 3389
-- [x] Mapped `windcorp.thm` and browsed the IIS site — a staff directory, a search bar and a self-service password reset
+- [x] Port scan: a full Windows DC: DNS/Kerberos/LDAP/SMB, IIS on 80, Openfire on 9090, XMPP (5222/5223/5269…), WinRM 5985, RDP 3389
+- [x] Mapped `windcorp.thm` and browsed the IIS site: a staff directory, a search bar and a self-service password reset
 - [x] Scraped employee emails and noticed the profile-image filenames (`lilyleAndSparky.jpg`) leak security-question answers
 - [x] Abused the reset form (`/check.asp`) with `lilyle` + her pet name `Sparky` → password reset to `ChangeMe#1234`
 - [x] Confirmed `lilyle:ChangeMe#1234` over SMB/LDAP; read **Flag 1** from the `Shared` share; pulled BloodHound
@@ -65,11 +65,11 @@
 
 ## TL;DR
 
-Ra is a Windows domain controller for `windcorp.thm` that hangs everything off the company chat server. The IIS site offers a **self-service password reset** whose security answers are sitting in plain sight — the employee profile-image filenames (`lilyleAndSparky.jpg`) give away the pet name. Resetting `lilyle`'s password gets a domain foothold and the first flag.
+Ra is a Windows domain controller for `windcorp.thm` that hangs everything off the company chat server. The IIS site offers a **self-service password reset** whose security answers are sitting in plain sight: the employee profile-image filenames (`lilyleAndSparky.jpg`) give away the pet name. Resetting `lilyle`'s password gets a domain foothold and the first flag.
 
 From there the path runs through the chat server itself. The `Shared` SMB share hands out the **Spark** client; Spark renders link previews, so a message containing a link back to **Responder** makes the recipient's client authenticate to me. That coercion yields `buse`'s NetNTLMv2 hash, which cracks to `uzunLM+3131` and opens a WinRM shell and the second flag.
 
-Privilege escalation is a writable-input scheduled task: `C:\scripts\checkservers.ps1` runs as SYSTEM and feeds every line of `C:\Users\brittanycr\hosts.txt` straight into `Invoke-Expression`. `brittanycr` is in **Account Operators**, so with her credentials I overwrite that file with a `net user … /add` payload, the SYSTEM task runs it, and my new account lands in the local Administrators group — Administrator's desktop and the final flag.
+Privilege escalation is a writable-input scheduled task: `C:\scripts\checkservers.ps1` runs as SYSTEM and feeds every line of `C:\Users\brittanycr\hosts.txt` straight into `Invoke-Expression`. `brittanycr` is in **Account Operators**, so with her credentials I overwrite that file with a `net user … /add` payload, the SYSTEM task runs it, and my new account lands in the local Administrators group: Administrator's desktop and the final flag.
 
 ---
 
@@ -115,13 +115,13 @@ The IIS site on port 80 is a staff portal: a company directory with employee pho
 curl -s http://windcorp.thm/ | grep -oE '[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}' | sort -u > emails.txt
 ```
 
-The detail that matters is in the image filenames. The testimonials section serves pictures like `lilyleAndSparky.jpg`, `kirkug.jpg`, `Emilieje.jpg`. That naming is not cosmetic — `lilyleAndSparky` is the user `lilyle` plus a pet called **Sparky**, and the reset form's security questions ask for exactly that kind of answer.
+The detail that matters is in the image filenames. The testimonials section serves pictures like `lilyleAndSparky.jpg`, `kirkug.jpg`, `Emilieje.jpg`. That naming is not cosmetic: `lilyleAndSparky` is the user `lilyle` plus a pet called **Sparky**, and the reset form's security questions ask for exactly that kind of answer.
 
 ---
 
 ## Foothold
 
-The reset form (`/check.asp`) lets you pick which security question to answer, so you are not locked into "favourite pet" for everyone — but for `lilyle` the pet question is the one the site literally hands you in a filename.
+The reset form (`/check.asp`) lets you pick which security question to answer, so you are not locked into "favourite pet" for everyone, but for `lilyle` the pet question is the one the site literally hands you in a filename.
 
 The first mistake to avoid: the AD username is `lilyle`, not `lily`. Replaying the request in Caido with the right username and answer:
 
@@ -161,7 +161,7 @@ Flag 1.txt
 spark_2_8_3.deb   spark_2_8_3.exe   spark_2_8_3.dmg   spark_2_8_3.tar.gz
 ```
 
-**Flag 1** comes straight out of `//Shared/Flag 1.txt`. Those Spark installers are not there by accident — they are the hint for the next stage.
+**Flag 1** comes straight out of `//Shared/Flag 1.txt`. Those Spark installers are not there by accident: they are the hint for the next stage.
 
 ---
 
@@ -188,7 +188,7 @@ sudo responder -I tun0
 [HTTP] NTLMv2 Hash     : buse::WINDCORP:724d1be3299322ec:D61289513B...
 ```
 
-(Worth noting: the capture only fired against `buse` — his account has the client plugin that renders the preview, so this is user-by-user, not a broadcast.)
+(Worth noting: the capture only fired against `buse`; his account has the client plugin that renders the preview, so this is user-by-user, not a broadcast.)
 
 Crack it offline with John:
 
@@ -243,7 +243,7 @@ So the content of `hosts.txt` is executed **as SYSTEM**. The catch is the file l
 C:\Users\brittanycr\hosts.txt: Access is denied.
 ```
 
-That is what makes `brittanycr` the pivot. She is a member of **Account Operators** (a group that can create and modify accounts and log on to DCs), and — more simply — she owns the file the SYSTEM task trusts. With her credentials (`brittanycr:dazzy213A`, recovered through the same Spark-to-Responder coercion used for `buse`), I have write access to her own profile over SMB:
+That is what makes `brittanycr` the pivot. She is a member of **Account Operators** (a group that can create and modify accounts and log on to DCs), and, more simply, she owns the file the SYSTEM task trusts. With her credentials (`brittanycr:dazzy213A`, recovered through the same Spark-to-Responder coercion used for `buse`), I have write access to her own profile over SMB:
 
 ```bash
 nxc smb 10.48.180.40 -u brittanycr -p 'dazzy213A' -d WINDCORP
@@ -282,7 +282,7 @@ Info: Connection successful
 *Evil-WinRM* PS C:\Users\dazzy\Documents>
 ```
 
-`dazzy` is now in Administrators, so Administrator's desktop is readable — **Flag 3**:
+`dazzy` is now in Administrators, so Administrator's desktop is readable: **Flag 3**:
 
 ```powershell
 *Evil-WinRM* PS C:\Users\Administrator\Desktop> type "Flag3.txt"
@@ -293,11 +293,11 @@ THM{ba3a2bff2e535b514ad760c283890faae54ac2ef}
 
 ## Rabbit Holes
 
-**Brute-forcing the Openfire login.** The 9090 admin console is the loudest thing on the box, so my first instinct was to script logins against it (admin, administrator, `Password123`, every username I had). All dead. The reset form on the IIS site is the way in — not the Openfire console. Stop attacking the console.
+**Brute-forcing the Openfire login.** The 9090 admin console is the loudest thing on the box, so my first instinct was to script logins against it (admin, administrator, `Password123`, every username I had). All dead. The reset form on the IIS site is the way in, not the Openfire console. Stop attacking the console.
 
 **Using `lily` instead of `lilyle`.** The directory shows real names ("Lily Levesque") but the AD/reset username is `lilyle`. Every attempt with `lily` fails silently; the filename convention (`lilyle`AndSparky) is also telling you the username.
 
-**`net user add` syntax and the first password.** My first `hosts.txt` used `net user add dazzy …` and a different password — the account never worked over WinRM. The correct syntax is `net user dazzy Password123! /add`, and the `;`-separated form is what survives `Invoke-Expression` intact. When the created account won't log in, suspect the payload's syntax before the technique.
+**`net user add` syntax and the first password.** My first `hosts.txt` used `net user add dazzy …` and a different password; the account never worked over WinRM. The correct syntax is `net user dazzy Password123! /add`, and the `;`-separated form is what survives `Invoke-Expression` intact. When the created account won't log in, suspect the payload's syntax before the technique.
 
 ---
 
@@ -319,23 +319,23 @@ THM{ba3a2bff2e535b514ad760c283890faae54ac2ef}
 
 **Never `Invoke-Expression` a user-writable file.** `checkservers.ps1` runs as SYSTEM and executes the contents of a file inside a user's profile. Any job that runs with high privilege must read only from locations that low-privileged users cannot write, parse input as data (not code), and never use `Invoke-Expression` on it at all.
 
-**Tighten Account Operators.** It is a powerful, often-forgotten group — its members can create accounts and log on to DCs. Keep it empty in practice and grant delegated, scoped account management instead.
+**Tighten Account Operators.** It is a powerful, often-forgotten group: its members can create accounts and log on to DCs. Keep it empty in practice and grant delegated, scoped account management instead.
 
 ---
 
 ## Key Takeaway
 
-Every stage of Ra is the system trusting input it should have treated as hostile: the reset form trusts a security answer that is printed on the website, the chat client trusts a link enough to authenticate for it, and a SYSTEM script trusts a file any user owns. Privilege boundaries don't fail at the exploit — they fail at the point where privileged code reads attacker-controlled data.
+Every stage of Ra is the system trusting input it should have treated as hostile: the reset form trusts a security answer that is printed on the website, the chat client trusts a link enough to authenticate for it, and a SYSTEM script trusts a file any user owns. Privilege boundaries don't fail at the exploit: they fail at the point where privileged code reads attacker-controlled data.
 
 ---
 
 ## If I Did It Again
 
-Read the filenames before touching the reset form. The whole foothold is in the directory's image names — `username` + answer — and spotting the pattern first would have saved every failed `lily` attempt.
+Read the filenames before touching the reset form. The whole foothold is in the directory's image names (`username` + answer) and spotting the pattern first would have saved every failed `lily` attempt.
 
 Go straight for the SYSTEM task on privilege escalation. Once `buse` is in, `C:\scripts` and a `Get-ScheduledTask` are the fastest tell; the script's `Invoke-Expression` on a profile-local file is the whole box, and the only question is which identity can write that file.
 
-Get the payload syntax right the first time — `;net user <u> <p> /add;net localgroup Administrators <u> /add` — and confirm the account exists with `nxc smb` before burning WinRM attempts on a login that was never going to work.
+Get the payload syntax right the first time (`;net user <u> <p> /add;net localgroup Administrators <u> /add`) and confirm the account exists with `nxc smb` before burning WinRM attempts on a login that was never going to work.
 
 ---
 

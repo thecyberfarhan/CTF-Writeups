@@ -1,4 +1,4 @@
-# HTB — Takeoff
+# HTB: Takeoff
 
 ```
 ████████╗ █████╗ ██╗  ██╗███████╗ ██████╗ ███████╗███████╗
@@ -34,7 +34,7 @@
 
 ## Progress Checklist
 
-- [x] Port scan — only 22 (SSH) and 80 (nginx, a Go "Echo" app)
+- [x] Port scan: only 22 (SSH) and 80 (nginx, a Go "Echo" app)
 - [x] Mapped the site: HTB Airways, a booking app with registration, bookings and a downloadable ticket PDF
 - [x] Found server-side template injection in the ticket "notes" field (it renders into the PDF)
 - [x] Used the `File` template method to read `/proc/self/environ`
@@ -43,7 +43,7 @@
 - [x] Forged a signed ticket with `NotifyCmd` = reverse shell → RCE as `www-data`
 - [x] From `www-data`, found internal services: 3000 (the app), 5678 (n8n), 3306 (MySQL)
 - [x] Used the leaked `N8N_API_KEY` against the n8n public API to create an `executeCommand` workflow
-- [x] The n8n command node runs as root — read the user flag and dropped a SUID-root `bash`
+- [x] The n8n command node runs as root: read the user flag and dropped a SUID-root `bash`
 - [x] Ran the SUID bash for a root shell and read `root.txt`
 
 ---
@@ -66,7 +66,7 @@
 
 Takeoff is a Go (Echo) airline-booking app, **HTB Airways**. The ticket PDF renders a user-controlled **notes** field through Go's `text/template`, which is server-side template injection. The template exposes a `File` method, so `{{.File "/proc/self/environ"}}` reads the process environment and leaks two secrets: `TICKET_VALIDATION_TOKEN` and `N8N_API_KEY`.
 
-The check-in flow verifies a ticket QR that is a Go **`gob`-encoded, HMAC-signed** structure containing, among other fields, a **`NotifyCmd`** string the server executes. With the leaked validation token I can sign my own ticket, so I forge one whose `NotifyCmd` is a bash reverse shell and submit it at check-in — RCE as **`www-data`**.
+The check-in flow verifies a ticket QR that is a Go **`gob`-encoded, HMAC-signed** structure containing, among other fields, a **`NotifyCmd`** string the server executes. With the leaked validation token I can sign my own ticket, so I forge one whose `NotifyCmd` is a bash reverse shell and submit it at check-in: RCE as **`www-data`**.
 
 From `www-data`, the box is wired together by internal services on localhost: the app on 3000, **n8n** on 5678, MySQL on 3306. The leaked `N8N_API_KEY` lets me talk to n8n's public API and create a workflow with an **`executeCommand`** node. That node runs with **root** privileges, so it reads the user flag and lets me drop a SUID-root `bash`; running it gives a root shell and `root.txt`.
 
@@ -93,7 +93,7 @@ rustscan -a 10.129.211.87 --ulimit 5000 -r 1-65535 -- -Pn -sV
 80/tcp open  http    nginx
 ```
 
-`whatweb` fingerprints the web stack — nginx in front of a Go app using the **Echo** framework:
+`whatweb` fingerprints the web stack: nginx in front of a Go app using the **Echo** framework:
 
 ```bash
 whatweb http://10.129.211.87/
@@ -114,7 +114,7 @@ Putting `{{.}}` in the notes and downloading the ticket returns Go's default str
 {0xc0002e4640 0xc0003dab80}
 ```
 
-Those are struct pointers — confirmation the field is evaluated as a template. The data object also exposes a `File` method, which turns the SSTI into an arbitrary file read. Reading the process environment:
+Those are struct pointers: confirmation the field is evaluated as a template. The data object also exposes a `File` method, which turns the SSTI into an arbitrary file read. Reading the process environment:
 
 ```
 {{.File "/proc/self/environ"}}
@@ -146,7 +146,7 @@ It is a Go **`gob`** stream wrapping a `VerifyTicketAuthenticity{ Data }` value,
 {"PNR":"5JVNFV","Token":"...","Seat":"2B","Passenger":"tester a","NotifyCmd":"check-in-notify --pnr 5JVNFV --email abcd@gmail.com"}
 ```
 
-On check-in the server **executes `NotifyCmd`**. It normally runs the app's own notifier, but the field is attacker-controllable as long as the whole blob carries a valid HMAC — and I have the signing token.
+On check-in the server **executes `NotifyCmd`**. It normally runs the app's own notifier, but the field is attacker-controllable as long as the whole blob carries a valid HMAC, and I have the signing token.
 
 So I forge my own ticket: a tiny Go program that `gob`-encodes a `VerifyTicketAuthenticity` whose `Data` is my JSON (with `NotifyCmd` set to a reverse shell), appends an HMAC computed with the leaked `TICKET_VALIDATION_TOKEN`, and base64-encodes it. Getting the `gob` wire format byte-identical took a few tries (the original wraps an interface and registers the type under the `gob` package path, and `Data` is `[]byte`, not `string`), but once the header matched, the server accepted it.
 
@@ -165,7 +165,7 @@ uid=33(www-data) gid=33(www-data)
 
 ## Escalation Path
 
-From `www-data`, the listening sockets tell the story — everything else is bound to localhost:
+From `www-data`, the listening sockets tell the story: everything else is bound to localhost:
 
 ```bash
 ss -ltnp
@@ -183,7 +183,7 @@ n8n on 5678 is the target, and I already leaked its public-API key from `/proc/s
 curl -s http://127.0.0.1:5678/api/v1/workflows -H "X-N8N-API-KEY: eyJ..."
 ```
 
-n8n workflows can contain an **`executeCommand`** node, which runs a shell command on the host. Creating a workflow with a webhook trigger and a command node, then calling the webhook, runs whatever I want — and on this box that node runs as **root** (a `chown root:root` through it succeeds).
+n8n workflows can contain an **`executeCommand`** node, which runs a shell command on the host. Creating a workflow with a webhook trigger and a command node, then calling the webhook, runs whatever I want, and on this box that node runs as **root** (a `chown root:root` through it succeeds).
 
 ---
 
@@ -226,7 +226,7 @@ bash-5.2# cat /root/root.txt
 
 ## Rabbit Holes
 
-**The QR looks like a pcap / crypto puzzle.** It is neither — it is a Go `gob` stream. Trying to treat the base64 as a generic structure wastes time; recognising the `gob` type header (`VerifyTicketAuthenticity`) is what unlocks it.
+**The QR looks like a pcap / crypto puzzle.** It is neither: it is a Go `gob` stream. Trying to treat the base64 as a generic structure wastes time; recognising the `gob` type header (`VerifyTicketAuthenticity`) is what unlocks it.
 
 **Encoding the forged ticket as a bare struct or from package `main`.** `gob` embeds the full type path and interface markers. A payload encoded as `main.VerifyTicketAuthenticity`, or as a concrete struct when the original wrapped an interface, is rejected with `gob decode: ... can only be decoded from remote interface type`. The forge has to register the type under the same package path and encode `Data` as `[]byte`.
 
@@ -249,7 +249,7 @@ bash-5.2# cat /root/root.txt
 
 **Don't put secrets in the environment of a process that can leak them.** One file read handed over the signing key and an API token. Secrets belong in a secrets manager or a file the app reads once and drops, not in `/proc/self/environ` where a single read-primitive exposes everything.
 
-**Sign the whole payload and don't execute fields from it.** The ticket's `NotifyCmd` is executed server-side; a valid HMAC should authenticate *data*, not authorise *commands*. The notifier should pick from a fixed set of actions by id, never run a command string carried in the ticket — even a signed one.
+**Sign the whole payload and don't execute fields from it.** The ticket's `NotifyCmd` is executed server-side; a valid HMAC should authenticate *data*, not authorise *commands*. The notifier should pick from a fixed set of actions by id, never run a command string carried in the ticket, even a signed one.
 
 **Lock down the automation tool.** n8n was reachable with a leaked key and its `executeCommand` node ran as root. Scope API keys tightly, disable `executeCommand`/community nodes where not needed, and run the service as an unprivileged user so a workflow compromise is not an instant root.
 
@@ -265,7 +265,7 @@ Every stage of Takeoff is a trust boundary crossed by data that should have stay
 
 Read the PDF's data model first. The `{{.}}` probe instantly shows it is a Go template over a struct; checking for a `File`/`Env` method on that struct is faster than blind payload lists.
 
-Dump `/proc/self/environ` the moment I have any file read on a service — it is the shortest path to signing keys and API tokens, and here it held both.
+Dump `/proc/self/environ` the moment I have any file read on a service: it is the shortest path to signing keys and API tokens, and here it held both.
 
 Recognise `gob` by its type header before writing any forge code, and mirror the original's package path and interface wrapper from the start so the server's `Decode` accepts the first forged payload instead of the fifth.
 

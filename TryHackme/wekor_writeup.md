@@ -1,4 +1,4 @@
-# THM — Wekor
+# THM: Wekor
 
 ```
 ██╗    ██╗███████╗██╗  ██╗ ██████╗ ██████╗ 
@@ -34,7 +34,7 @@
 
 ## Progress Checklist
 
-- [x] Port scan — 22 (SSH), 80 (HTTP)
+- [x] Port scan: 22 (SSH), 80 (HTTP)
 - [x] `robots.txt` → `/comingreallysoon/` → pointer to the `site.wekor.thm` vhost
 - [x] Found a custom "it-next" shop app and a WordPress install under the vhost
 - [x] SQL injection in the shop's coupon field (`it_cart.php`, `coupon_code`)
@@ -65,13 +65,13 @@
 
 ## TL;DR
 
-Wekor's web root hides a vhost, `site.wekor.thm`, running a custom "it-next" shop and a WordPress blog. The shop's coupon field (`it_cart.php`, `coupon_code`) is SQL-injectable; sqlmap dumps the `wordpress` database, and WordPress user `wp_yura`'s phpass hash cracks to `soccer13`. Logging into WordPress as yura and editing a theme file to a PHP reverse shell gives a www-data shell. On the box, a local memcached instance (127.0.0.1:11211) is caching the `Orka` user's credentials in plaintext (`OrkAiSC00L24/7$`), so `su Orka` gets the user flag. Orka may `sudo` a root-owned `bitcoin` binary, which internally runs `python /home/Orka/Desktop/transfer.py` by **relative** path; since `/usr/sbin` is group-writable by Orka and sits on sudo's `secure_path`, dropping a malicious `python` there and running the binary executes it as root — a SUID root bash and the root flag.
+Wekor's web root hides a vhost, `site.wekor.thm`, running a custom "it-next" shop and a WordPress blog. The shop's coupon field (`it_cart.php`, `coupon_code`) is SQL-injectable; sqlmap dumps the `wordpress` database, and WordPress user `wp_yura`'s phpass hash cracks to `soccer13`. Logging into WordPress as yura and editing a theme file to a PHP reverse shell gives a www-data shell. On the box, a local memcached instance (127.0.0.1:11211) is caching the `Orka` user's credentials in plaintext (`OrkAiSC00L24/7$`), so `su Orka` gets the user flag. Orka may `sudo` a root-owned `bitcoin` binary, which internally runs `python /home/Orka/Desktop/transfer.py` by **relative** path; since `/usr/sbin` is group-writable by Orka and sits on sudo's `secure_path`, dropping a malicious `python` there and running the binary executes it as root: a SUID root bash and the root flag.
 
 ---
 
 ## Introduction
 
-Wekor is a hard, long Linux box that is really five smaller challenges back-to-back: vhost discovery, a SQL-injectable custom shop, WordPress credential cracking, a reverse shell, and then two privilege escalations (an information leak through memcached, and a PATH-hijack of a sudo-able binary). Nothing requires a 0-day, but you have to chain carefully and not get lost — the web surface is deliberately noisy, and the final escalation hinges on spotting that a privileged binary calls an interpreter by a name rather than a full path.
+Wekor is a hard, long Linux box that is really five smaller challenges back-to-back: vhost discovery, a SQL-injectable custom shop, WordPress credential cracking, a reverse shell, and then two privilege escalations (an information leak through memcached, and a PATH-hijack of a sudo-able binary). Nothing requires a 0-day, but you have to chain carefully and not get lost: the web surface is deliberately noisy, and the final escalation hinges on spotting that a privileged binary calls an interpreter by a name rather than a full path.
 
 ---
 
@@ -230,7 +230,7 @@ echo -e 'password\n1' | sudo /home/Orka/Desktop/bitcoin
 # Enter the password : Access Granted...
 ```
 
-`bitcoin` runs as root, calls `python ...`, and resolves `python` to my script — which runs as root:
+`bitcoin` runs as root, calls `python ...`, and resolves `python` to my script, which runs as root:
 
 ```bash
 ls -la /tmp/rootbash
@@ -246,13 +246,13 @@ Root.
 
 ## Rabbit Holes
 
-**robots.txt bait and LFI guesses.** `robots.txt` and early fuzzing surface a lot of paths (`workshop`, `agent`, `feed`, `crawler`, etc.) and an `index.php?page=` that looked LFI-able via `php://filter`. None of it is the way in — the real lead is the `/comingreallysoon/` pointer to the `site.wekor.thm` vhost. Don't sink time into every path a wordlist returns.
+**robots.txt bait and LFI guesses.** `robots.txt` and early fuzzing surface a lot of paths (`workshop`, `agent`, `feed`, `crawler`, etc.) and an `index.php?page=` that looked LFI-able via `php://filter`. None of it is the way in: the real lead is the `/comingreallysoon/` pointer to the `site.wekor.thm` vhost. Don't sink time into every path a wordlist returns.
 
 **The other WordPress users.** `admin`, `wp_jeffrey` and `wp_eagle` hashes came out of the dump too. `wp_eagle` even cracked, but `wp_yura` is the account that matters (theme-edit path to a shell). More cracked hashes isn't more progress unless the account can do something.
 
-**Kernel exploits for root.** With a www-data shell I briefly went down the kernel-exploit road (CVE-2021-22555 netfilter, CVE-2022-32250) — compiling 32-bit exploits, fighting multilib. That's the wrong path: the box wants the memcached leak → Orka → sudo binary chain. On a box this curated, an unauthenticated local service (memcached on 11211) and a `sudo -l` entry are far likelier intended routes than a kernel LPE. Enumerate services and sudo before reaching for kernel CVEs.
+**Kernel exploits for root.** With a www-data shell I briefly went down the kernel-exploit road (CVE-2021-22555 netfilter, CVE-2022-32250), compiling 32-bit exploits, fighting multilib. That's the wrong path: the box wants the memcached leak → Orka → sudo binary chain. On a box this curated, an unauthenticated local service (memcached on 11211) and a `sudo -l` entry are far likelier intended routes than a kernel LPE. Enumerate services and sudo before reaching for kernel CVEs.
 
-**Entering the `bitcoin` password interactively.** Early `sudo bitcoin` runs returned "Access Denied" because I guessed the password. It's recoverable statically — the binary `strcmp`s the input against the literal string `password`. Reading the binary beats guessing.
+**Entering the `bitcoin` password interactively.** Early `sudo bitcoin` runs returned "Access Denied" because I guessed the password. It's recoverable statically: the binary `strcmp`s the input against the literal string `password`. Reading the binary beats guessing.
 
 ---
 
@@ -269,13 +269,13 @@ Root.
 
 **SQL injection in the shop.** The `coupon_code` parameter is concatenated into a query. Use parameterised queries / prepared statements everywhere, and apply least-privilege to the DB account so one injectable form can't read the entire `wordpress` database.
 
-**Weak WordPress passwords.** `soccer13` falls to rockyou instantly. Enforce strong passwords, limit login attempts, and don't give every author theme/plugin-edit rights — `DISALLOW_FILE_EDIT` in `wp-config.php` removes the theme-editor-to-webshell path entirely.
+**Weak WordPress passwords.** `soccer13` falls to rockyou instantly. Enforce strong passwords, limit login attempts, and don't give every author theme/plugin-edit rights: `DISALLOW_FILE_EDIT` in `wp-config.php` removes the theme-editor-to-webshell path entirely.
 
 **Unauthenticated memcached caching secrets.** memcached on `127.0.0.1:11211` had no auth and cached a user's credentials in plaintext. Never cache secrets in memcached; bind it to a socket or firewall it, and treat anything in it as readable by any local user.
 
 **sudo binary calling an interpreter by relative name.** `bitcoin` running `system("python ...")` with a bare `python` is the root cause. Privileged programs must call interpreters and helpers by absolute path and sanitise `$PATH`. Equally, `/usr/sbin` must not be group-writable, and it certainly must not be writable by a user who is on `secure_path`.
 
-**A hard-coded password in a binary.** The `bitcoin` access check is a `strcmp` against a literal — trivially recovered. Authentication secrets do not belong compiled into a distributed binary.
+**A hard-coded password in a binary.** The `bitcoin` access check is a `strcmp` against a literal, trivially recovered. Authentication secrets do not belong compiled into a distributed binary.
 
 ---
 
@@ -291,7 +291,7 @@ The escalation lesson worth keeping: when a privileged binary calls another prog
 
 Enumerate local services and `sudo -l` *before* touching kernel exploits. The memcached on 11211 and the `(root) bitcoin` sudo entry are the intended path; the time spent on CVE-2021-22555/CVE-2022-32250 was wasted on a curated box that clearly wanted the service-leak chain.
 
-Read the `bitcoin` binary first instead of guessing its password — one `strings`/`objdump` pass shows both the literal password and the relative `python` call, which hands you the entire escalation in a minute.
+Read the `bitcoin` binary first instead of guessing its password: one `strings`/`objdump` pass shows both the literal password and the relative `python` call, which hands you the entire escalation in a minute.
 
 On the web side, pin on the vhost immediately: `/comingreallysoon/` is the signpost, and `ffuf` with a `Host:` header confirms `site.wekor.thm`. Everything real lives there, so there's no need to exhaust the root site's wordlist first.
 

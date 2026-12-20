@@ -41,9 +41,9 @@
 
 ## Progress Checklist
 
-- [x] Port scan — FTP (21), HTTP (80), SSH (22)
-- [x] Anonymous FTP login — retrieved `task.txt` (username: `lin`) and `locks.txt` (password wordlist)
-- [x] Web directory brute force — nothing actionable
+- [x] Port scan: FTP (21), HTTP (80), SSH (22)
+- [x] Anonymous FTP login: retrieved `task.txt` (username: `lin`) and `locks.txt` (password wordlist)
+- [x] Web directory brute force: nothing actionable
 - [x] SSH brute force with Hydra using `locks.txt`
 - [x] Authenticated SSH session as `lin`
 - [x] Retrieved user flag
@@ -55,11 +55,11 @@
 
 ## 🛠️ Tools Used
 
-- 🔎 RustScan + Nmap — port scanning and service detection
-- 📂 FTP client — anonymous login and file retrieval
-- 🕷️ Feroxbuster — web directory enumeration
-- 🐉 Hydra — SSH brute force
-- 🔑 SSH — authenticated user shell
+- 🔎 RustScan + Nmap: port scanning and service detection
+- 📂 FTP client: anonymous login and file retrieval
+- 🕷️ Feroxbuster: web directory enumeration
+- 🐉 Hydra: SSH brute force
+- 🔑 SSH: authenticated user shell
 
 ---
 
@@ -71,7 +71,7 @@ Anonymous FTP served up a username (`lin` from `task.txt`) and a custom password
 
 ## 📖 Introduction
 
-Today's target is **Bounty Hacker** — a Cowboy Bebop themed room where you're cast as a hacker trying to impress the crew of the Bebop. Jet wants root. Ed is busy. Faye is unimpressed, as usual. The machine itself is the digital equivalent of leaving your front door open with a note on it saying "username is on the kitchen table." Anonymous FTP, a custom wordlist that might as well be labelled "try these," and a `sudo` rule that grants `tar` to a non-root user. *See you, Space Cowboy.*
+Today's target is **Bounty Hacker**: a Cowboy Bebop themed room where you're cast as a hacker trying to impress the crew of the Bebop. Jet wants root. Ed is busy. Faye is unimpressed, as usual. The machine itself is the digital equivalent of leaving your front door open with a note on it saying "username is on the kitchen table." Anonymous FTP, a custom wordlist that might as well be labelled "try these," and a `sudo` rule that grants `tar` to a non-root user. *See you, Space Cowboy.*
 
 ### Prerequisites
 
@@ -98,15 +98,15 @@ rustscan -a 10.49.182.111 -r 1-65535 --ulimit 5000 -- -Pn -sC -sV
 
 | Port | Service | Version |
 | --- | --- | --- |
-| 21/tcp | FTP | vsftpd 3.0.5 — **anonymous login allowed** |
+| 21/tcp | FTP | vsftpd 3.0.5, **anonymous login allowed** |
 | 22/tcp | SSH | OpenSSH 8.2p1 Ubuntu 4ubuntu0.13 |
 | 80/tcp | HTTP | Apache httpd 2.4.41 (Ubuntu) |
 
-Anonymous FTP flagged by Nmap immediately. This is becoming a pattern — if the scanner hands you an open door, you walk through it first. SSH on standard port 22 this time.
+Anonymous FTP flagged by Nmap immediately. This is becoming a pattern: if the scanner hands you an open door, you walk through it first. SSH on standard port 22 this time.
 
 ### Anonymous FTP
 
-*The passive mode PASV error appeared immediately — FTP defaulted to active mode cleanly on its own this time:*
+*The passive mode PASV error appeared immediately: FTP defaulted to active mode cleanly on its own this time:*
 
 ```bash
 ftp 10.49.182.111
@@ -148,15 +148,15 @@ RedDr4gonSynd1cat3
 ...
 ```
 
-*(truncated — full wordlist: 26 entries)*
+*(truncated: full wordlist: 26 entries)*
 
-`task.txt` signs off as `lin` — that's the username. `locks.txt` is a 26-entry custom password list. The box is practically writing the Hydra command for us.
+`task.txt` signs off as `lin`: that's the username. `locks.txt` is a 26-entry custom password list. The box is practically writing the Hydra command for us.
 
 ### Web Directory Enumeration
 
 *(~5 mins into the box)*
 
-The homepage renders a crew picture and the in-character dialogue — nothing interactive. Feroxbuster ran regardless.
+The homepage renders a crew picture and the in-character dialogue: nothing interactive. Feroxbuster ran regardless.
 
 *Directory brute force with PHP, TXT, and HTML extensions:*
 
@@ -181,11 +181,11 @@ Nothing actionable. The web server is set decoration. The real attack surface is
 
 *(~7 mins into the box)*
 
-### SSH Brute Force — Hydra
+### SSH Brute Force: Hydra
 
 With username `lin` confirmed from the FTP note and a custom wordlist already in hand, Hydra's job here is almost ceremonial.
 
-*Brute forcing SSH with the recovered wordlist — `-t 4` recommended for SSH to avoid connection throttling:*
+*Brute forcing SSH with the recovered wordlist: `-t 4` recommended for SSH to avoid connection throttling:*
 
 ```bash
 hydra -l lin -P /home/farhan/locks.txt ssh://10.49.182.111
@@ -240,7 +240,7 @@ THM{CR1M3_SyNd1C4T3}
 
 *(~9 mins into the box)*
 
-### sudo tar — GTFOBins
+### sudo tar: GTFOBins
 
 *Checking what `lin` can run as root:*
 
@@ -253,9 +253,9 @@ User lin may run the following commands on ip-10-49-182-111:
     (root) /bin/tar
 ```
 
-**Why is `sudo tar` dangerous?** `tar` is an archiving tool — but it supports a `--checkpoint-action` option designed for running scripts at archive checkpoints. When combined with `--checkpoint=1`, the action fires immediately on the first file. Passing `exec=/bin/sh` as the action tells `tar` to spawn a shell at that checkpoint. Since `tar` is running as root via `sudo`, the spawned shell inherits root privileges. This is a classic GTFOBins escalation: the binary has a legitimate feature that becomes a privilege escalation vector when run with elevated permissions.
+**Why is `sudo tar` dangerous?** `tar` is an archiving tool, but it supports a `--checkpoint-action` option designed for running scripts at archive checkpoints. When combined with `--checkpoint=1`, the action fires immediately on the first file. Passing `exec=/bin/sh` as the action tells `tar` to spawn a shell at that checkpoint. Since `tar` is running as root via `sudo`, the spawned shell inherits root privileges. This is a classic GTFOBins escalation: the binary has a legitimate feature that becomes a privilege escalation vector when run with elevated permissions.
 
-*One command to root — archiving `/dev/null` to `/dev/null` as a throwaway operation, firing the checkpoint immediately:*
+*One command to root: archiving `/dev/null` to `/dev/null` as a throwaway operation, firing the checkpoint immediately:*
 
 ```bash
 sudo tar -cf /dev/null /dev/null --checkpoint=1 --checkpoint-action=exec=/bin/sh
@@ -306,19 +306,19 @@ The complete attack chain:
 | --- | --- | --- |
 | Anonymous FTP serving sensitive files | High | Disable anonymous FTP; never store usernames or password lists on publicly accessible services |
 | Weak/guessable password in a short custom wordlist | High | Use long, randomly generated passwords; never maintain a "list of candidate passwords" anywhere on the system |
-| `sudo tar` with `NOPASSWD` | Critical | Remove `tar` from `sudoers`; if archiving tasks require elevated access, use `sudoedit` or a dedicated restricted script — consult GTFOBins before adding any binary to `sudoers` |
+| `sudo tar` with `NOPASSWD` | Critical | Remove `tar` from `sudoers`; if archiving tasks require elevated access, use `sudoedit` or a dedicated restricted script: consult GTFOBins before adding any binary to `sudoers` |
 
 ---
 
 ## 💡 Key Takeaway
 
-> 💡 **Takeaway:** GTFOBins is not just a list of fun tricks — it's a mandatory pre-flight checklist before granting `sudo` to any binary. If the tool appears on GTFOBins, granting it unrestricted `sudo` is granting root. `tar`, `vim`, `less`, `awk`, `python`, `perl`, `find` — the list is long and the escalations are trivial.
+> 💡 **Takeaway:** GTFOBins is not just a list of fun tricks: it's a mandatory pre-flight checklist before granting `sudo` to any binary. If the tool appears on GTFOBins, granting it unrestricted `sudo` is granting root. `tar`, `vim`, `less`, `awk`, `python`, `perl`, `find`: the list is long and the escalations are trivial.
 
 ---
 
 ## 🔁 If I Did It Again
 
-Skip Feroxbuster entirely — the homepage had no links, no forms, and no dynamic content. A quick manual check of `robots.txt` and page source would confirm there's nothing there in thirty seconds, saving three minutes of scan time.
+Skip Feroxbuster entirely: the homepage had no links, no forms, and no dynamic content. A quick manual check of `robots.txt` and page source would confirm there's nothing there in thirty seconds, saving three minutes of scan time.
 
 ---
 

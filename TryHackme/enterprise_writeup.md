@@ -1,4 +1,4 @@
-# THM — Enterprise
+# THM: Enterprise
 
 ```
 ███████╗███╗   ██╗████████╗███████╗██████╗ ██████╗ ██████╗ ██╗███████╗███████╗
@@ -34,7 +34,7 @@
 
 ## Progress Checklist
 
-- [x] Port scan — a full Windows DC (`LAB.ENTERPRISE.THM`) with IIS, an Atlassian Bitbucket on 7990, SMB, LDAP, Kerberos, WinRM and RDP
+- [x] Port scan: a full Windows DC (`LAB.ENTERPRISE.THM`) with IIS, an Atlassian Bitbucket on 7990, SMB, LDAP, Kerberos, WinRM and RDP
 - [x] Enumerated valid domain users with `kerbrute`
 - [x] Password-sprayed and got `enterprise:Password123!` (Guest-level), which opened the `Docs` SMB share
 - [x] OSINT on the company GitHub (`Enterprise-THM`) leaked a PowerShell script with the password `ToastyBoi!` → `nik`
@@ -147,7 +147,7 @@ netexec smb 10.49.167.106 -u 'nik' -p 'ToastyBoi!' -d 'LAB.ENTERPRISE.THM'
 
 ## Shell / Initial Access
 
-NetExec reports WinRM as failing for `nik`, but that is a false negative — `evil-winrm` connects fine:
+NetExec reports WinRM as failing for `nik`, but that is a false negative: `evil-winrm` connects fine:
 
 ```bash
 evil-winrm -i 10.49.167.106 -u 'nik' -p 'ToastyBoi!'
@@ -175,7 +175,7 @@ hashcat -m 13100 bitbucket.hash /usr/share/wordlists/rockyou.txt
 # ...:littleredbucket
 ```
 
-`bitbucket:littleredbucket` is valid over SMB, but WinRM refuses it (`WinRMAuthorizationError` — the account is not in Remote Management Users). RDP is open, though:
+`bitbucket:littleredbucket` is valid over SMB, but WinRM refuses it (`WinRMAuthorizationError`: the account is not in Remote Management Users). RDP is open, though:
 
 ```bash
 xfreerdp /v:10.49.167.106 /u:'bitbucket@LAB.ENTERPRISE.THM' /p:'littleredbucket' /cert:ignore
@@ -209,7 +209,7 @@ icacls "C:\Program Files (x86)\Zero Tier\Zero Tier One"
 BUILTIN\Users:(I)(OI)(CI)(W)
 ```
 
-`BUILTIN\Users` has write on the folder that holds a SYSTEM service's executable — so overwrite the executable and restart the service. Build a small replacement that copies the Administrator's flag somewhere `bitbucket` can read it:
+`BUILTIN\Users` has write on the folder that holds a SYSTEM service's executable, so overwrite the executable and restart the service. Build a small replacement that copies the Administrator's flag somewhere `bitbucket` can read it:
 
 ```c
 #include <windows.h>
@@ -242,7 +242,7 @@ THM{1a1fa94875421296331f145971ca4881}
 
 - **AS-REP roasting:** none of the enumerated users had pre-auth disabled, so `GetNPUsers` returned nothing.
 - **The `.xlsx`:** its open-password cracks with `hashcat -m 9600`, but the workbook just leads to another password prompt. The real credential came from GitHub, not the share.
-- **WinRM for `bitbucket`:** the cracked account connects over SMB but gets `WinRMAuthorizationError` on WinRM. It took switching to RDP to realise the account simply isn't in Remote Management Users — different logon rights, same password.
+- **WinRM for `bitbucket`:** the cracked account connects over SMB but gets `WinRMAuthorizationError` on WinRM. It took switching to RDP to realise the account simply isn't in Remote Management Users: different logon rights, same password.
 - **The service binary:** the first (dynamically-linked) `Zero.exe` didn't execute on the target for lack of its runtime DLLs, and it was first uploaded into the wrong folder (`...\Zero Tier\` instead of overwriting `...\Zero Tier One\ZeroTier One.exe`). Static-compiling and overwriting the actual binary fixed both.
 
 ## Flag
@@ -261,7 +261,7 @@ THM{1a1fa94875421296331f145971ca4881}
 
 ## Key Takeaway
 
-This box is a textbook AD chain: every single step is a small, realistic misconfiguration, and the compromise is the sum of them. The two that transfer most directly to real engagements are checking public source control for the target organisation (secrets leak there constantly) and always enumerating service-binary and service-config permissions on Windows — insecure service permissions are one of the most common and most reliable local privesc vectors.
+This box is a textbook AD chain: every single step is a small, realistic misconfiguration, and the compromise is the sum of them. The two that transfer most directly to real engagements are checking public source control for the target organisation (secrets leak there constantly) and always enumerating service-binary and service-config permissions on Windows: insecure service permissions are one of the most common and most reliable local privesc vectors.
 
 ## If I Did It Again
 

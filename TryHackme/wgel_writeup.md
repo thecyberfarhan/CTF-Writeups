@@ -35,10 +35,10 @@
 
 ## Progress Checklist
 
-- [x] Port scan — SSH (22), HTTP (80)
-- [x] Homepage source — found username `jessie` in HTML comment
-- [x] Feroxbuster on `/` — found `/sitemap/` directory
-- [x] Feroxbuster on `/sitemap/` — found `/.ssh/id_rsa`
+- [x] Port scan: SSH (22), HTTP (80)
+- [x] Homepage source: found username `jessie` in HTML comment
+- [x] Feroxbuster on `/`: found `/sitemap/` directory
+- [x] Feroxbuster on `/sitemap/`: found `/.ssh/id_rsa`
 - [x] SSH login as `jessie` using the exposed private key
 - [x] Retrieved user flag from `~/Documents/user_flag.txt`
 - [x] Identified `sudo wget` with NOPASSWD
@@ -49,22 +49,22 @@
 
 ## 🛠️ Tools Used
 
-- 🔎 RustScan + Nmap — port scanning and service detection
-- 🕷️ Feroxbuster — web directory enumeration (two passes)
-- 🔑 SSH — login via exposed private key
-- 🌐 wget + Netcat — flag exfiltration via `sudo wget --post-file`
+- 🔎 RustScan + Nmap: port scanning and service detection
+- 🕷️ Feroxbuster: web directory enumeration (two passes)
+- 🔑 SSH: login via exposed private key
+- 🌐 wget + Netcat: flag exfiltration via `sudo wget --post-file`
 
 ---
 
 ## ⚡ TL;DR
 
-A username leaked in an HTML comment, an SSH private key sitting in a publicly browsable `.ssh` directory under `/sitemap/`, and a `sudo wget` rule that lets Jessie exfiltrate any file as root. Three steps from landing to root flag — no cracking, no exploits, no escalation chain. Just careful enumeration and one GTFOBins entry.
+A username leaked in an HTML comment, an SSH private key sitting in a publicly browsable `.ssh` directory under `/sitemap/`, and a `sudo wget` rule that lets Jessie exfiltrate any file as root. Three steps from landing to root flag: no cracking, no exploits, no escalation chain. Just careful enumeration and one GTFOBins entry.
 
 ---
 
 ## 📖 Introduction
 
-Today's target is **Wgel CTF** — named after the typo-laden tool that ends up doing all the privilege escalation work. The box is a masterclass in the compounding effect of small missteps: a developer comment naming a real user, a `.ssh` directory left browsable inside a web folder, and a `sudo` rule granting `wget` to a non-root user without a password. None of these individually feels catastrophic. Together they form a straight line from the homepage to `/root/root_flag.txt`. Jessie was told to update the website. Jessie did not update the website. We did something worse.
+Today's target is **Wgel CTF**: named after the typo-laden tool that ends up doing all the privilege escalation work. The box is a masterclass in the compounding effect of small missteps: a developer comment naming a real user, a `.ssh` directory left browsable inside a web folder, and a `sudo` rule granting `wget` to a non-root user without a password. None of these individually feels catastrophic. Together they form a straight line from the homepage to `/root/root_flag.txt`. Jessie was told to update the website. Jessie did not update the website. We did something worse.
 
 ### Prerequisites
 
@@ -93,9 +93,9 @@ rustscan -a 10.49.152.239 -r 1-65535 --ulimit 5000 -- -Pn -sC -sV
 | 22/tcp | SSH | OpenSSH 7.2p2 Ubuntu 4ubuntu2.8 |
 | 80/tcp | HTTP | Apache httpd 2.4.18 (Ubuntu) |
 
-Standard two-port setup. Apache 2.4.18 on Ubuntu 16.04 — same vintage as several other boxes in this series. No Nmap script findings worth noting beyond the basics.
+Standard two-port setup. Apache 2.4.18 on Ubuntu 16.04: same vintage as several other boxes in this series. No Nmap script findings worth noting beyond the basics.
 
-### Homepage Source — Username in a Comment
+### Homepage Source: Username in a Comment
 
 The homepage is an Apache default page with a Bootstrap-based sitemap template underneath. `Ctrl+U` reveals:
 
@@ -103,9 +103,9 @@ The homepage is an Apache default page with a Bootstrap-based sitemap template u
 <!-- Jessie don't forget to udate the webiste -->
 ```
 
-Username: `jessie`. The typo (`udate`) suggests this was written in a hurry and never cleaned up — which tracks with the rest of the box's security posture.
+Username: `jessie`. The typo (`udate`) suggests this was written in a hurry and never cleaned up, which tracks with the rest of the box's security posture.
 
-### Web Directory Enumeration — Pass 1
+### Web Directory Enumeration: Pass 1
 
 *Feroxbuster on the root with the medium wordlist:*
 
@@ -122,11 +122,11 @@ feroxbuster -u http://10.49.152.239/ \
 
 The root is just an Apache default page. Everything of interest is under `/sitemap/`.
 
-### Web Directory Enumeration — Pass 2
+### Web Directory Enumeration: Pass 2
 
 *(~6 mins into the box)*
 
-*Feroxbuster on `/sitemap/` with the dirb common wordlist — faster and sufficient for this depth:*
+*Feroxbuster on `/sitemap/` with the dirb common wordlist: faster and sufficient for this depth:*
 
 ```bash
 feroxbuster -u http://10.49.152.239/sitemap/ \
@@ -185,7 +185,7 @@ find . -type f -name "*flag*" -exec cat {} \; -exec realpath {} \;
 
 *(~10 mins into the box)*
 
-### sudo wget — GTFOBins File Exfiltration
+### sudo wget: GTFOBins File Exfiltration
 
 *Checking sudo permissions:*
 
@@ -199,9 +199,9 @@ User jessie may run the following commands on CorpOne:
     (root) NOPASSWD: /usr/bin/wget
 ```
 
-Two entries worth noting: `(ALL : ALL) ALL` requires jessie's own password — which we don't have. The second entry, `(root) NOPASSWD: /usr/bin/wget`, requires no password at all.
+Two entries worth noting: `(ALL : ALL) ALL` requires jessie's own password, which we don't have. The second entry, `(root) NOPASSWD: /usr/bin/wget`, requires no password at all.
 
-**Why is `sudo wget` dangerous?** `wget` is a file download and upload tool. The `--post-file` flag sends the contents of any local file as the HTTP POST body to a URL of your choice. When run as root, it can read *any file on the system* — including `/root/root_flag.txt`, `/etc/shadow`, SSH keys, anything. The file gets sent to an attacker-controlled listener as raw HTTP request body. It's a complete root-readable file exfiltration primitive dressed up as a download utility.
+**Why is `sudo wget` dangerous?** `wget` is a file download and upload tool. The `--post-file` flag sends the contents of any local file as the HTTP POST body to a URL of your choice. When run as root, it can read *any file on the system*, including `/root/root_flag.txt`, `/etc/shadow`, SSH keys, anything. The file gets sent to an attacker-controlled listener as raw HTTP request body. It's a complete root-readable file exfiltration primitive dressed up as a download utility.
 
 *Setting up a Netcat listener on the attacking machine:*
 
@@ -226,7 +226,7 @@ Content-Length: 33
 b1b968b37519ad1daa6408188649263d   # ^^^ root flag in the POST body
 ```
 
-Root flag exfiltrated. No root shell needed — wget's file-read capability as root was sufficient for the challenge goal.
+Root flag exfiltrated. No root shell needed: wget's file-read capability as root was sufficient for the challenge goal.
 
 ---
 
@@ -257,19 +257,19 @@ The complete attack chain:
 | Username in HTML comment | Low | Remove all comments containing usernames, internal notes, or infrastructure hints before deploying to production |
 | `.ssh/` directory inside web root with directory listing enabled | Critical | Never store SSH keys anywhere under the webroot; disable directory listing with `Options -Indexes` in Apache config |
 | SSH private key with no passphrase | High | Always protect private keys with a strong passphrase; use `ssh-keygen -p` to add one retrospectively |
-| `sudo wget` with NOPASSWD | Critical | `wget` can read and exfiltrate any file as root via `--post-file`; remove it from `sudoers` entirely — it serves no legitimate administrative purpose there |
+| `sudo wget` with NOPASSWD | Critical | `wget` can read and exfiltrate any file as root via `--post-file`; remove it from `sudoers` entirely: it serves no legitimate administrative purpose there |
 
 ---
 
 ## 💡 Key Takeaway
 
-> 💡 **Takeaway:** `sudo wget` is not "just a download tool" — `--post-file` turns it into a root-powered file exfiltration primitive. Before adding any binary to `sudoers`, check GTFOBins. If it's listed, granting `sudo` on it is granting root-level access to whatever that binary can do. In wget's case, that's reading and transmitting any file on the system.
+> 💡 **Takeaway:** `sudo wget` is not "just a download tool": `--post-file` turns it into a root-powered file exfiltration primitive. Before adding any binary to `sudoers`, check GTFOBins. If it's listed, granting `sudo` on it is granting root-level access to whatever that binary can do. In wget's case, that's reading and transmitting any file on the system.
 
 ---
 
 ## 🔁 If I Did It Again
 
-Run the second Feroxbuster pass on `/sitemap/` immediately after the first pass rather than waiting — the `.ssh` directory is the only thing that matters on this box and the dirb common wordlist finds it in under 10 seconds. Also skip the broad medium wordlist on the root entirely; the Apache default page signals there's nothing there.
+Run the second Feroxbuster pass on `/sitemap/` immediately after the first pass rather than waiting: the `.ssh` directory is the only thing that matters on this box and the dirb common wordlist finds it in under 10 seconds. Also skip the broad medium wordlist on the root entirely; the Apache default page signals there's nothing there.
 
 ---
 

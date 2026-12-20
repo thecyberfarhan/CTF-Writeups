@@ -35,41 +35,41 @@
 
 ## Progress Checklist
 
-- [x] Port scan — FTP (21), SSH (22), no HTTP
+- [x] Port scan: FTP (21), SSH (22), no HTTP
 - [x] Feroxbuster confirmed no web interface
-- [x] Anonymous FTP login — root filesystem exposed
-- [x] Navigated to `/home/melodias/` — retrieved `user.txt` directly via FTP
-- [x] Navigated to `/notread/` — retrieved `backup.pgp` and `private.asc`
+- [x] Anonymous FTP login: root filesystem exposed
+- [x] Navigated to `/home/melodias/`: retrieved `user.txt` directly via FTP
+- [x] Navigated to `/notread/`: retrieved `backup.pgp` and `private.asc`
 - [x] Identified `private.asc` as a PGP private key (NSA-themed email address, naturally)
 - [x] `gpg2john` converted key to crackable hash
 - [x] John the Ripper cracked PGP passphrase → `xbox360`
 - [x] `gpg --decrypt backup.pgp` → decrypted `/etc/shadow` backup
 - [x] Identified root hash format (`$6$` = sha512crypt, Hashcat mode 1800)
 - [x] Hashcat cracked root hash → `hikari`
-- [x] SSH directly as `root` — retrieved root flag
+- [x] SSH directly as `root`: retrieved root flag
 
 ---
 
 ## 🛠️ Tools Used
 
-- 🔎 RustScan + Nmap — port scanning and service detection
-- 📂 FTP client — anonymous login and full filesystem traversal
-- 🔐 GPG — importing private key and decrypting the shadow backup
-- 🔑 gpg2john + John the Ripper — PGP key passphrase cracking
-- 🔓 Hashcat — sha512crypt hash cracking (mode 1800)
-- 🔑 SSH — direct root login
+- 🔎 RustScan + Nmap: port scanning and service detection
+- 📂 FTP client: anonymous login and full filesystem traversal
+- 🔐 GPG: importing private key and decrypting the shadow backup
+- 🔑 gpg2john + John the Ripper: PGP key passphrase cracking
+- 🔓 Hashcat: sha512crypt hash cracking (mode 1800)
+- 🔑 SSH: direct root login
 
 ---
 
 ## ⚡ TL;DR
 
-Anonymous FTP served the entire server filesystem. The user flag was readable directly from `/home/melodias/`. A world-readable `/notread/` directory contained a GPG-encrypted shadow file backup and the private key needed to decrypt it — passphrase cracked with John (`xbox360`). Decrypting the backup revealed the root sha512crypt hash, cracked with Hashcat to `hikari`. SSH directly as root.
+Anonymous FTP served the entire server filesystem. The user flag was readable directly from `/home/melodias/`. A world-readable `/notread/` directory contained a GPG-encrypted shadow file backup and the private key needed to decrypt it: passphrase cracked with John (`xbox360`). Decrypting the backup revealed the root sha512crypt hash, cracked with Hashcat to `hikari`. SSH directly as root.
 
 ---
 
 ## 📖 Introduction
 
-Today's target is **Anonforce** — a box that achieves the remarkable feat of skipping the entire "web application with subtle vulnerabilities" phase and going straight to "here is the entire filesystem, help yourself." Anonymous FTP doesn't just expose a note or a key this time. It exposes everything: `/etc`, `/home`, `/root` — the whole hierarchy, readable and navigable like any other directory. The only thing standing between `anonymous` and root credentials is a GPG passphrase that John cracks in seconds. This is less a penetration test and more a guided tour. The door is labelled FTP and it was left wide open.
+Today's target is **Anonforce**: a box that achieves the remarkable feat of skipping the entire "web application with subtle vulnerabilities" phase and going straight to "here is the entire filesystem, help yourself." Anonymous FTP doesn't just expose a note or a key this time. It exposes everything: `/etc`, `/home`, `/root`, the whole hierarchy, readable and navigable like any other directory. The only thing standing between `anonymous` and root credentials is a GPG passphrase that John cracks in seconds. This is less a penetration test and more a guided tour. The door is labelled FTP and it was left wide open.
 
 ### Prerequisites
 
@@ -96,10 +96,10 @@ rustscan -a 10.49.164.9 -r 1-65535 --ulimit 5000 -- -Pn -sC -sV
 
 | Port | Service | Version |
 | --- | --- | --- |
-| 21/tcp | FTP | vsftpd 3.0.3 — **anonymous login allowed** |
+| 21/tcp | FTP | vsftpd 3.0.3, **anonymous login allowed** |
 | 22/tcp | SSH | OpenSSH 7.2p2 Ubuntu 4ubuntu2.8 |
 
-No HTTP port — confirmed by a Feroxbuster attempt that immediately failed to connect. This is a two-service box and the story begins and ends with FTP.
+No HTTP port, confirmed by a Feroxbuster attempt that immediately failed to connect. This is a two-service box and the story begins and ends with FTP.
 
 Nmap's `ftp-anon` script does something unusual here: it doesn't just flag anonymous login as allowed, it lists the root directory of the FTP share:
 
@@ -110,7 +110,7 @@ Nmap's `ftp-anon` script does something unusual here: it doesn't just flag anony
 | drwx------    3 0        0            4096 Aug 11  2019 root
 ```
 
-That's not a subdirectory of FTP storage. That's `/bin`, `/boot`, `/etc`, `/home` — the server's actual root filesystem, mounted as the FTP root. The `notread` directory stands out: world-readable and world-writable, owned by uid 1000. The `root` directory is listed too, though `drwx------` suggests it may not be readable by `ftp`. One thing at a time.
+That's not a subdirectory of FTP storage. That's `/bin`, `/boot`, `/etc`, `/home`: the server's actual root filesystem, mounted as the FTP root. The `notread` directory stands out: world-readable and world-writable, owned by uid 1000. The `root` directory is listed too, though `drwx------` suggests it may not be readable by `ftp`. One thing at a time.
 
 ---
 
@@ -118,7 +118,7 @@ That's not a subdirectory of FTP storage. That's `/bin`, `/boot`, `/etc`, `/home
 
 *(~3 mins into the box)*
 
-### Anonymous FTP — Full Filesystem Access
+### Anonymous FTP: Full Filesystem Access
 
 *Connecting with anonymous login:*
 
@@ -138,7 +138,7 @@ ftp> ls
 
 **What makes this so severe?** When FTP is configured with the server's filesystem root as the FTP chroot (rather than a dedicated, restricted directory), every file the FTP service user can read becomes accessible to any anonymous visitor. This is the difference between leaving a note on the doorstep and leaving the front door open with a map to the safe inside.
 
-### User Flag — Direct FTP Download
+### User Flag: Direct FTP Download
 
 *Navigating to melodias's home directory:*
 
@@ -157,7 +157,7 @@ cat user.txt
 606083fd33beb1284fc51f411a706af8
 ```
 
-User flag collected without touching SSH. No credentials, no shell, no escalation required at this stage — just FTP navigation.
+User flag collected without touching SSH. No credentials, no shell, no escalation required at this stage, just FTP navigation.
 
 ### The `/notread/` Directory
 
@@ -171,11 +171,11 @@ ftp> ls
 ftp> mget backup.pgp private.asc
 ```
 
-Two files: `backup.pgp` is a PGP-encrypted archive; `private.asc` is an ASCII-armoured PGP private key. The pairing is obvious — the private key decrypts the backup. The slightly surreal part is that both are in the same directory, world-readable, with permissions `rwxrwxrwx`. Whoever set this up was not particularly worried about defence in depth.
+Two files: `backup.pgp` is a PGP-encrypted archive; `private.asc` is an ASCII-armoured PGP private key. The pairing is obvious: the private key decrypts the backup. The slightly surreal part is that both are in the same directory, world-readable, with permissions `rwxrwxrwx`. Whoever set this up was not particularly worried about defence in depth.
 
-### PGP Key Passphrase Cracking — John the Ripper
+### PGP Key Passphrase Cracking: John the Ripper
 
-**What is PGP encryption?** Pretty Good Privacy (PGP) uses asymmetric key pairs — a public key to encrypt, a private key to decrypt. The private key itself is protected by a passphrase. Even if an attacker has the private key file, they need the passphrase to use it. `gpg2john` extracts the passphrase hash from the key file in a format John the Ripper understands.
+**What is PGP encryption?** Pretty Good Privacy (PGP) uses asymmetric key pairs: a public key to encrypt, a private key to decrypt. The private key itself is protected by a passphrase. Even if an attacker has the private key file, they need the passphrase to use it. `gpg2john` extracts the passphrase hash from the key file in a format John the Ripper understands.
 
 *Importing the private key and converting it for cracking:*
 
@@ -184,7 +184,7 @@ gpg --import private.asc
 gpg2john private.asc > hash.txt
 ```
 
-John silently returned no results on the first run — the hash was already in the potfile from a prior session (same John behaviour seen on the Mustacchio box). Checking the potfile immediately:
+John silently returned no results on the first run: the hash was already in the potfile from a prior session (same John behaviour seen on the Mustacchio box). Checking the potfile immediately:
 
 ```bash
 john hash.txt --show
@@ -196,7 +196,7 @@ anonforce:xbox360:::anonforce <melodias@anonforce.nsa>::private.asc
 1 password hash cracked, 0 left
 ```
 
-PGP passphrase: `xbox360`. The key identity `anonforce <melodias@anonforce.nsa>` is a nice bit of box flavour — the NSA dot nsa domain is doing a lot of thematic work here.
+PGP passphrase: `xbox360`. The key identity `anonforce <melodias@anonforce.nsa>` is a nice bit of box flavour: the NSA dot nsa domain is doing a lot of thematic work here.
 
 ### Decrypting the Shadow Backup
 
@@ -217,7 +217,7 @@ root:$6$07nYFaYf$F4VMaegmz7dKjsTukBLh6cP01iMmL7CiQDt1ycIm6a.bsOIBp0DwXVb9XI2EtUL
 melodias:$1$xDhc6S6G$IQHUW5ZtMkBQ5pUMjEQtL1:18120:0:99999:7:::
 ```
 
-`backup.pgp` is a backup of `/etc/shadow` — encrypted, but now decrypted. Root's hash format is `$6$` — sha512crypt. The CAST5 warning is harmless: it's a cipher mismatch advisory between the key's preference list and the encryption algorithm used on the file.
+`backup.pgp` is a backup of `/etc/shadow`, encrypted, but now decrypted. Root's hash format is `$6$`, sha512crypt. The CAST5 warning is harmless: it's a cipher mismatch advisory between the key's preference list and the encryption algorithm used on the file.
 
 ---
 
@@ -225,9 +225,9 @@ melodias:$1$xDhc6S6G$IQHUW5ZtMkBQ5pUMjEQtL1:18120:0:99999:7:::
 
 *(~15 mins into the box)*
 
-### Root Hash Cracking — Hashcat
+### Root Hash Cracking: Hashcat
 
-**Hash identification:** `$6$` = sha512crypt = Hashcat mode 1800. This is a slow, properly iterated hash — 5000 rounds by default. Hashcat estimated 7+ hours at ~514 H/s on CPU, but the password appeared in rockyou.txt early enough to crack in 12 seconds.
+**Hash identification:** `$6$` = sha512crypt = Hashcat mode 1800. This is a slow, properly iterated hash: 5000 rounds by default. Hashcat estimated 7+ hours at ~514 H/s on CPU, but the password appeared in rockyou.txt early enough to crack in 12 seconds.
 
 *Saving the root hash and cracking it:*
 
@@ -277,11 +277,11 @@ The complete attack chain:
 
 ### John the Ripper Silent Skip
 
-`john --wordlist=rockyou.txt hash.txt` returned "No password hashes left to crack" on both attempts. The hash had already been cracked and was sitting in John's potfile from a prior run (or the key had been imported previously). `john hash.txt --show` revealed the answer immediately. This is the same gotcha from the Mustacchio writeup — John's silence always means "check `--show`", not "uncrackable."
+`john --wordlist=rockyou.txt hash.txt` returned "No password hashes left to crack" on both attempts. The hash had already been cracked and was sitting in John's potfile from a prior run (or the key had been imported previously). `john hash.txt --show` revealed the answer immediately. This is the same gotcha from the Mustacchio writeup: John's silence always means "check `--show`", not "uncrackable."
 
 ### melodias Hash (`$1$`)
 
-The shadow backup also contains melodias's hash — `$1$` (MD5crypt, Hashcat mode 500). This is a weaker hash than root's `$6$` and could theoretically be cracked as well, but there's no need: the root path is already open and SSH as root bypasses any need for the user account. Noted for completeness.
+The shadow backup also contains melodias's hash: `$1$` (MD5crypt, Hashcat mode 500). This is a weaker hash than root's `$6$` and could theoretically be cracked as well, but there's no need: the root path is already open and SSH as root bypasses any need for the user account. Noted for completeness.
 
 ---
 
@@ -308,13 +308,13 @@ The shadow backup also contains melodias's hash — `$1$` (MD5crypt, Hashcat mod
 
 ## 💡 Key Takeaway
 
-> 💡 **Takeaway:** Anonymous FTP is almost never appropriate for production systems — but it's especially catastrophic when the FTP root is the server's filesystem root. The combination turns an unauthenticated network service into a complete read-access backdoor to every world-readable file on the machine. Always scope FTP shares to the minimum necessary directory, never `/`.
+> 💡 **Takeaway:** Anonymous FTP is almost never appropriate for production systems, but it's especially catastrophic when the FTP root is the server's filesystem root. The combination turns an unauthenticated network service into a complete read-access backdoor to every world-readable file on the machine. Always scope FTP shares to the minimum necessary directory, never `/`.
 
 ---
 
 ## 🔁 If I Did It Again
 
-Skip checking `/root/` via FTP (it's `drwx------` and not readable by the FTP service user anyway) and go straight to `/notread/` after grabbing the user flag — the two files there are the entire path to root, and spending time exploring the rest of the filesystem is satisfying but not necessary.
+Skip checking `/root/` via FTP (it's `drwx------` and not readable by the FTP service user anyway) and go straight to `/notread/` after grabbing the user flag: the two files there are the entire path to root, and spending time exploring the rest of the filesystem is satisfying but not necessary.
 
 ---
 

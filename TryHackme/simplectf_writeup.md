@@ -43,9 +43,9 @@
 
 ## Progress Checklist
 
-- [x] Port scan — discovered FTP (21), HTTP (80), SSH on non-standard port (2222)
-- [x] Anonymous FTP login — retrieved `ForMitch.txt`, learned username `mitch`
-- [x] Web directory brute force — found `/simple/` CMS installation
+- [x] Port scan: discovered FTP (21), HTTP (80), SSH on non-standard port (2222)
+- [x] Anonymous FTP login: retrieved `ForMitch.txt`, learned username `mitch`
+- [x] Web directory brute force: found `/simple/` CMS installation
 - [x] Identified CMS Made Simple 2.2.8
 - [x] Exploited CVE-2019-9053 (SQL injection) to extract credentials
 - [x] Cracked salted MD5 hash with Hashcat
@@ -61,14 +61,14 @@
 
 ## 🛠️ Tools Used
 
-- 🔎 RustScan + Nmap — port scanning and service detection
-- 📂 FTP client — anonymous login and file retrieval
-- 🕷️ Feroxbuster — web directory enumeration
-- 🐉 Hydra — HTTP POST brute force against CMS login
-- 🐍 Python 2 exploit (EDB-46635) — CMS Made Simple SQLi credential extraction
-- 🔓 Hashcat — salted MD5 hash cracking
-- 🐚 Netcat — reverse shell listener
-- 🔑 SSH — authenticated shell access
+- 🔎 RustScan + Nmap: port scanning and service detection
+- 📂 FTP client: anonymous login and file retrieval
+- 🕷️ Feroxbuster: web directory enumeration
+- 🐉 Hydra: HTTP POST brute force against CMS login
+- 🐍 Python 2 exploit (EDB-46635): CMS Made Simple SQLi credential extraction
+- 🔓 Hashcat: salted MD5 hash cracking
+- 🐚 Netcat: reverse shell listener
+- 🔑 SSH: authenticated shell access
 
 ---
 
@@ -80,7 +80,7 @@ Anonymous FTP exposed a note revealing username `mitch`. A CMS Made Simple 2.2.8
 
 ## 📖 Introduction
 
-Today's target is **Simple CTF** — a box that tells you exactly how complicated things are going to get right there in the name. Three services, one username left in a plaintext note on an anonymous FTP server, a CMS running a publicly known SQL injection vulnerability, and a `sudo` rule so generous it might as well be a signed permission slip to root. The only thing standing between `www-data` and a proper shell was a file upload filter that had apparently never heard of `.phtml`. Simple indeed.
+Today's target is **Simple CTF**: a box that tells you exactly how complicated things are going to get right there in the name. Three services, one username left in a plaintext note on an anonymous FTP server, a CMS running a publicly known SQL injection vulnerability, and a `sudo` rule so generous it might as well be a signed permission slip to root. The only thing standing between `www-data` and a proper shell was a file upload filter that had apparently never heard of `.phtml`. Simple indeed.
 
 ### Prerequisites
 
@@ -100,7 +100,7 @@ Readers are assumed to know:
 
 ### Port Scan
 
-Three ports this time — more interesting than the usual two.
+Three ports this time, more interesting than the usual two.
 
 *Full-range sweep, Nmap handling service and version detection:*
 
@@ -110,11 +110,11 @@ rustscan -a 10.49.168.253 -r 1-65535 --ulimit 5000 -- -Pn -sC -sV
 
 | Port | Service | Version |
 | --- | --- | --- |
-| 21/tcp | FTP | vsftpd 3.0.3 — **anonymous login allowed** |
+| 21/tcp | FTP | vsftpd 3.0.3, **anonymous login allowed** |
 | 80/tcp | HTTP | Apache httpd 2.4.18 (Ubuntu) |
 | 2222/tcp | SSH | OpenSSH 7.2p2 Ubuntu |
 
-Two things stand out immediately. First, Nmap flags anonymous FTP login as allowed — that's a free credential bypass that demands immediate attention. Second, SSH is running on port 2222 rather than the standard 22, which is a common "security by obscurity" measure that obscures nothing from a full port scan.
+Two things stand out immediately. First, Nmap flags anonymous FTP login as allowed: that's a free credential bypass that demands immediate attention. Second, SSH is running on port 2222 rather than the standard 22, which is a common "security by obscurity" measure that obscures nothing from a full port scan.
 
 Nmap also picks up something valuable from `robots.txt` on port 80:
 
@@ -123,7 +123,7 @@ http-robots.txt: 2 disallowed entries
 /  /openemr-5_0_1_3
 ```
 
-The `robots.txt` is trying to hide a specific path — a medical records software installation. *This turned out to be a distraction; the actual target CMS was at `/simple/` discovered during directory enumeration.*
+The `robots.txt` is trying to hide a specific path: a medical records software installation. *This turned out to be a distraction; the actual target CMS was at `/simple/` discovered during directory enumeration.*
 
 ### Anonymous FTP
 
@@ -160,7 +160,7 @@ the system user, and the password is so weak... I cracked it in seconds.
 Gosh... what a mess!
 ```
 
-Username: `mitch`. Password: unknown but weak enough to crack in seconds — rockyou.txt territory. Also critically: the note says the *system* user password is the same as whatever other account this refers to — meaning one cracked password likely opens multiple doors.
+Username: `mitch`. Password: unknown but weak enough to crack in seconds: rockyou.txt territory. Also critically: the note says the *system* user password is the same as whatever other account this refers to, meaning one cracked password likely opens multiple doors.
 
 ### Web Directory Enumeration
 
@@ -191,11 +191,11 @@ The `/simple/` directory hosts a full CMS Made Simple installation. The footer o
 
 *(~15 mins into the box)*
 
-### CVE-2019-9053 — CMS Made Simple SQL Injection
+### CVE-2019-9053: CMS Made Simple SQL Injection
 
 **What is this vulnerability?** CMS Made Simple versions prior to 2.2.10 contain an unauthenticated time-based blind SQL injection in the News module via the `m1_idlist` parameter. An attacker can exploit this to enumerate the database without any credentials, extracting usernames, email addresses, password hashes, and salts directly from the CMS database.
 
-The exploit is available on Exploit-DB as EDB-46635. It's a Python 2 script, which required a small amount of dependency wrestling before it would run cleanly — `termcolor` needed to be grabbed manually since the pip2 ecosystem has largely collapsed.
+The exploit is available on Exploit-DB as EDB-46635. It's a Python 2 script, which required a small amount of dependency wrestling before it would run cleanly: `termcolor` needed to be grabbed manually since the pip2 ecosystem has largely collapsed.
 
 *Setting up the Python 2 dependency:*
 
@@ -218,9 +218,9 @@ python2 46635.py -u http://10.49.168.253/simple
 [+] Password found: 0c01f4468bd75d7a84c7eb73846e8d96
 ```
 
-The hash format is `md5($salt.$pass)` — a salted MD5, Hashcat mode 20.
+The hash format is `md5($salt.$pass)`: a salted MD5, Hashcat mode 20.
 
-### Hash Cracking — Hashcat
+### Hash Cracking: Hashcat
 
 *Preparing the hash in the format Hashcat expects (`hash:salt`):*
 
@@ -257,9 +257,9 @@ Password: `secret`. The note from the FTP server was not exaggerating.
 
 *(~25 mins into the box)*
 
-### CMS Admin Login — Confirming Password Reuse
+### CMS Admin Login: Confirming Password Reuse
 
-With credentials in hand, logging into the CMS admin panel at `/simple/admin/login.php` confirmed `mitch:secret` works. The CMS is running as a relatively low-privilege web user, so the admin panel itself isn't the end goal — it's a means to upload a reverse shell.
+With credentials in hand, logging into the CMS admin panel at `/simple/admin/login.php` confirmed `mitch:secret` works. The CMS is running as a relatively low-privilege web user, so the admin panel itself isn't the end goal: it's a means to upload a reverse shell.
 
 *Hydra was also used to independently confirm the credentials via brute force:*
 
@@ -275,11 +275,11 @@ hydra -l mitch -P /usr/share/wordlists/rockyou.txt 10.49.168.253 \
 1 of 1 target successfully completed
 ```
 
-### File Upload — Extension Filter Bypass
+### File Upload: Extension Filter Bypass
 
-The CMS admin panel includes a file manager with upload functionality. Uploading a standard `.php` reverse shell (PentestMonkey's `php-reverse-shell.php`) was blocked — the application maintains an allowlist of safe extensions and rejects anything not on it.
+The CMS admin panel includes a file manager with upload functionality. Uploading a standard `.php` reverse shell (PentestMonkey's `php-reverse-shell.php`) was blocked: the application maintains an allowlist of safe extensions and rejects anything not on it.
 
-**What is a file extension filter bypass?** Web applications often try to prevent malicious file uploads by checking the file extension. Allowlist approaches are more robust (permit only `.jpg`, `.png`, etc.) but this CMS's filter failed to account for alternative PHP execution extensions that Apache will still process as PHP code. `.phtml` is one such extension — it's treated as PHP by the server but not blocked by the filter.
+**What is a file extension filter bypass?** Web applications often try to prevent malicious file uploads by checking the file extension. Allowlist approaches are more robust (permit only `.jpg`, `.png`, etc.) but this CMS's filter failed to account for alternative PHP execution extensions that Apache will still process as PHP code. `.phtml` is one such extension: it's treated as PHP by the server but not blocked by the filter.
 
 *Renaming the reverse shell to evade the filter:*
 
@@ -287,7 +287,7 @@ The CMS admin panel includes a file manager with upload functionality. Uploading
 cp php-reverse-shell.php php-reverse-shell.phtml
 ```
 
-The `.php.jpg` double-extension trick was attempted first and failed — the server correctly identified it as non-image. `.phtml` uploaded cleanly and executed.
+The `.php.jpg` double-extension trick was attempted first and failed: the server correctly identified it as non-image. `.phtml` uploaded cleanly and executed.
 
 *Setting up the listener before triggering the shell:*
 
@@ -309,9 +309,9 @@ uid=33(www-data) gid=33(www-data) groups=33(www-data)
 python -c 'import pty; pty.spawn("/bin/bash")'
 ```
 
-We're in as `www-data`. The home directories for `mitch` and `sunbath` are both permission-denied from this account — but we already have the SSH password.
+We're in as `www-data`. The home directories for `mitch` and `sunbath` are both permission-denied from this account, but we already have the SSH password.
 
-### SSH — Proper User Shell
+### SSH: Proper User Shell
 
 The note said the system user password matches. Port 2222, credentials `mitch:secret`:
 
@@ -334,7 +334,7 @@ G00d j0b, keep up!
 
 *(~35 mins into the box)*
 
-### sudo vim — GTFOBins Classic
+### sudo vim: GTFOBins Classic
 
 The first thing to check after landing a user shell: what can this user run as root?
 
@@ -349,7 +349,7 @@ User mitch may run the following commands on Machine:
     (root) NOPASSWD: /usr/bin/vim
 ```
 
-**Why is this dangerous?** `vim` is a text editor — but it's also a fully-featured scripting environment that can execute arbitrary shell commands. GTFOBins documents dozens of editors, interpreters, and utilities that can be abused to escape to a shell when granted `sudo` access. The `:!` command in `vim` runs a shell command directly. When `vim` is running as root (via `sudo`), that shell command runs as root too.
+**Why is this dangerous?** `vim` is a text editor, but it's also a fully-featured scripting environment that can execute arbitrary shell commands. GTFOBins documents dozens of editors, interpreters, and utilities that can be abused to escape to a shell when granted `sudo` access. The `:!` command in `vim` runs a shell command directly. When `vim` is running as root (via `sudo`), that shell command runs as root too.
 
 *One command to root:*
 
@@ -384,7 +384,7 @@ The full attack chain, end to end:
 
 ### openemr-5_0_1_3 in robots.txt
 
-Nmap flagged a disallowed entry in `robots.txt` pointing to an OpenEMR installation path. OpenEMR is medical records software with its own public CVEs. *This appeared to be a decoy path — the directory did not return a valid response and no actual OpenEMR installation was present.* Following it up cost a few minutes of investigation.
+Nmap flagged a disallowed entry in `robots.txt` pointing to an OpenEMR installation path. OpenEMR is medical records software with its own public CVEs. *This appeared to be a decoy path: the directory did not return a valid response and no actual OpenEMR installation was present.* Following it up cost a few minutes of investigation.
 
 ### `.php.jpg` Double Extension
 
@@ -392,7 +392,7 @@ The first upload bypass attempt used a double extension (`php-reverse-shell.php.
 
 ### Python 2 / pip2 Dependency Hell
 
-The EDB-46635 exploit is Python 2 only and imports `termcolor`. Attempting to install `termcolor` via `pip2` failed due to Python 2's end-of-life package ecosystem breaking `setuptools`. The fix was fetching the `termcolor.py` module source file directly from GitHub and dropping it in the same directory as the exploit — no package manager involved.
+The EDB-46635 exploit is Python 2 only and imports `termcolor`. Attempting to install `termcolor` via `pip2` failed due to Python 2's end-of-life package ecosystem breaking `setuptools`. The fix was fetching the `termcolor.py` module source file directly from GitHub and dropping it in the same directory as the exploit: no package manager involved.
 
 ---
 
@@ -413,20 +413,20 @@ The EDB-46635 exploit is Python 2 only and imports `termcolor`. Attempting to in
 | CMS Made Simple 2.2.8 (CVE-2019-9053) | Critical | Update to CMS Made Simple 2.2.10+; keep CMS software patched |
 | Weak password (`secret`) | Critical | Enforce a minimum password complexity policy; use a password manager |
 | Password reuse across CMS and system account | High | Use unique passwords for every service and account |
-| File upload filter — extension allowlist incomplete | High | Explicitly allowlist only safe, non-executable extensions; deny everything else; additionally validate file content (magic bytes), not just the name |
+| File upload filter: extension allowlist incomplete | High | Explicitly allowlist only safe, non-executable extensions; deny everything else; additionally validate file content (magic bytes), not just the name |
 | `sudo vim` with `NOPASSWD` | Critical | Never grant `sudo` access to editors, interpreters, or scripting tools; if vim access is needed, restrict it to specific files with `sudoedit` |
 
 ---
 
 ## 💡 Key Takeaway
 
-> 💡 **Takeaway:** Granting `sudo` access to any program that can run arbitrary commands — editors, interpreters, pagers, file transfer tools — is functionally equivalent to granting unrestricted root access. Always check GTFOBins before adding anything to a `sudoers` file.
+> 💡 **Takeaway:** Granting `sudo` access to any program that can run arbitrary commands (editors, interpreters, pagers, file transfer tools) is functionally equivalent to granting unrestricted root access. Always check GTFOBins before adding anything to a `sudoers` file.
 
 ---
 
 ## 🔁 If I Did It Again
 
-Skip the CVE-2019-9053 exploit entirely and go straight from Hydra (which cracked the password in under ten seconds) to the CMS file upload — the SQL injection path was interesting but the Hydra result was faster and got to the same place. The exploit is worth knowing, but not worth the Python 2 dependency yak-shaving in a timed scenario.
+Skip the CVE-2019-9053 exploit entirely and go straight from Hydra (which cracked the password in under ten seconds) to the CMS file upload: the SQL injection path was interesting but the Hydra result was faster and got to the same place. The exploit is worth knowing, but not worth the Python 2 dependency yak-shaving in a timed scenario.
 
 ---
 

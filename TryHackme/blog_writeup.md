@@ -37,7 +37,7 @@
 ## Progress Checklist
 
 - [x] Added `blog.thm` to `/etc/hosts`
-- [x] WPScan — identified WordPress 5.0, enumerated users (`kwheel`, `bjoel`)
+- [x] WPScan: identified WordPress 5.0, enumerated users (`kwheel`, `bjoel`)
 - [x] Hydra brute forced `kwheel` → password `cutiepie1`
 - [x] Metasploit `wp_crop_rce` (CVE-2019-8942/8943) → Meterpreter as `www-data`
 - [x] Dropped to shell, stabilised with Python PTY
@@ -52,23 +52,23 @@
 
 ## 🛠️ Tools Used
 
-- 🔎 WPScan — WordPress vulnerability scanning and user enumeration
-- 🐉 Hydra — WordPress login brute force
-- 🐉 Metasploit (`exploit/multi/http/wp_crop_rce`) — CVE-2019-8942 exploitation
-- 🔬 ltrace — library call tracing on SUID binary
-- 🔑 Environment variable injection — `admin=1` to bypass checker binary
+- 🔎 WPScan: WordPress vulnerability scanning and user enumeration
+- 🐉 Hydra: WordPress login brute force
+- 🐉 Metasploit (`exploit/multi/http/wp_crop_rce`): CVE-2019-8942 exploitation
+- 🔬 ltrace: library call tracing on SUID binary
+- 🔑 Environment variable injection: `admin=1` to bypass checker binary
 
 ---
 
 ## ⚡ TL;DR
 
-WPScan fingered WordPress 5.0 and enumerated two users. Hydra cracked `kwheel:cutiepie1`. The WordPress 5.0 crop-image RCE (CVE-2019-8942) via Metasploit landed a `www-data` shell. SUID enumeration found `/usr/sbin/checker` — `ltrace` revealed it checks for an `admin` environment variable and calls `/bin/bash` as root if found. `admin=1 /usr/sbin/checker` popped root. The real user flag was hiding on a mounted USB at `/media/usb/` — not in bjoel's home directory where the obvious (troll) `user.txt` sat.
+WPScan fingered WordPress 5.0 and enumerated two users. Hydra cracked `kwheel:cutiepie1`. The WordPress 5.0 crop-image RCE (CVE-2019-8942) via Metasploit landed a `www-data` shell. SUID enumeration found `/usr/sbin/checker`: `ltrace` revealed it checks for an `admin` environment variable and calls `/bin/bash` as root if found. `admin=1 /usr/sbin/checker` popped root. The real user flag was hiding on a mounted USB at `/media/usb/`, not in bjoel's home directory where the obvious (troll) `user.txt` sat.
 
 ---
 
 ## 📖 Introduction
 
-Today's target is **Blog** — a WordPress site run by Billy Joel and Karen Wheeler, neither of whom appear to have consulted a security professional at any point. WordPress 5.0 was already notorious for the crop-image RCE when this box was built. The box throws in a troll `user.txt` file in bjoel's home that tells you to "TRY HARDER," a custom SUID binary that checks environment variables with all the sophistication of a bouncer looking for a magic word, and the actual user flag on a USB drive that nobody mounted properly. It's theatrical but effective — the kind of box that teaches you not to trust the obvious path.
+Today's target is **Blog**: a WordPress site run by Billy Joel and Karen Wheeler, neither of whom appear to have consulted a security professional at any point. WordPress 5.0 was already notorious for the crop-image RCE when this box was built. The box throws in a troll `user.txt` file in bjoel's home that tells you to "TRY HARDER," a custom SUID binary that checks environment variables with all the sophistication of a bouncer looking for a magic word, and the actual user flag on a USB drive that nobody mounted properly. It's theatrical but effective: the kind of box that teaches you not to trust the obvious path.
 
 ### Prerequisites
 
@@ -93,7 +93,7 @@ The box requires a hostname to resolve correctly:
 sudo echo "10.49.187.94   blog.thm" >> /etc/hosts
 ```
 
-### WPScan — WordPress Fingerprinting
+### WPScan: WordPress Fingerprinting
 
 *Full WPScan with vulnerability data and user enumeration:*
 
@@ -117,9 +117,9 @@ Key findings:
 [+] Upload directory listing enabled
 ```
 
-WordPress 5.0 is the version containing CVE-2019-8942 — the authenticated crop-image RCE. Two users identified to target for credential brute force.
+WordPress 5.0 is the version containing CVE-2019-8942: the authenticated crop-image RCE. Two users identified to target for credential brute force.
 
-### Credential Brute Force — Hydra
+### Credential Brute Force: Hydra
 
 *Brute forcing `kwheel` against the WordPress login form:*
 
@@ -147,9 +147,9 @@ Password: `cutiepie1`. Confirmed working on the WordPress login page.
 
 *(~15 mins into the box)*
 
-### CVE-2019-8942 — WordPress Crop-Image RCE
+### CVE-2019-8942: WordPress Crop-Image RCE
 
-**What is this vulnerability?** WordPress 5.0 through 5.0.0 contains a post-image cropping feature in the media editor. An authenticated user with at least Author privileges can manipulate the crop parameters to include a path traversal sequence, causing a PHP file to be written to an arbitrary location within the webroot. Combined with CVE-2019-8943 (a directory traversal issue), this becomes a full authenticated remote code execution primitive — no plugin required, just a valid WordPress account.
+**What is this vulnerability?** WordPress 5.0 through 5.0.0 contains a post-image cropping feature in the media editor. An authenticated user with at least Author privileges can manipulate the crop parameters to include a path traversal sequence, causing a PHP file to be written to an arbitrary location within the webroot. Combined with CVE-2019-8943 (a directory traversal issue), this becomes a full authenticated remote code execution primitive: no plugin required, just a valid WordPress account.
 
 *Loading and configuring the Metasploit module:*
 
@@ -172,7 +172,7 @@ msf exploit(multi/http/wp_crop_rce) > run
 [*] Meterpreter session 1 opened (192.168.134.217:4444 -> 10.48.159.1:32830)
 ```
 
-The first run failed because LHOST was set to the wrong interface (`172.26.213.213` — a non-routable internal address instead of the VPN tunnel IP). Corrected to `192.168.134.217` and succeeded immediately.
+The first run failed because LHOST was set to the wrong interface (`172.26.213.213`: a non-routable internal address instead of the VPN tunnel IP). Corrected to `192.168.134.217` and succeeded immediately.
 
 ---
 
@@ -202,7 +202,7 @@ cat /home/bjoel/user.txt
 # TRY HARDER
 ```
 
-A troll. The real user flag is elsewhere — noted and moved on.
+A troll. The real user flag is elsewhere: noted and moved on.
 
 ---
 
@@ -210,7 +210,7 @@ A troll. The real user flag is elsewhere — noted and moved on.
 
 *(~20 mins into the box)*
 
-### SUID Enumeration — `/usr/sbin/checker`
+### SUID Enumeration: `/usr/sbin/checker`
 
 *Finding all SUID binaries:*
 
@@ -224,11 +224,11 @@ One non-standard entry in the output:
 -rwsr-sr-x 1 root root 8432 May 26  2020 /usr/sbin/checker
 ```
 
-A small custom SUID binary named `checker` — not part of any standard package.
+A small custom SUID binary named `checker`, not part of any standard package.
 
-### Binary Analysis — `ltrace`
+### Binary Analysis: `ltrace`
 
-**What is `ltrace`?** A debugging utility that intercepts and records dynamic library calls made by a running process — similar to `strace` for system calls. For a small SUID binary, `ltrace` immediately reveals the logic without needing to disassemble anything.
+**What is `ltrace`?** A debugging utility that intercepts and records dynamic library calls made by a running process, similar to `strace` for system calls. For a small SUID binary, `ltrace` immediately reveals the logic without needing to disassemble anything.
 
 *Running `ltrace` on the binary:*
 
@@ -252,7 +252,7 @@ setuid(0)         = 0
 system("/bin/bash")
 ```
 
-It calls `setuid(0)` to become root, then spawns `/bin/bash`. Because the binary has the SUID bit set and is owned by root, `setuid(0)` succeeds — resulting in a root bash shell.
+It calls `setuid(0)` to become root, then spawns `/bin/bash`. Because the binary has the SUID bit set and is owned by root, `setuid(0)` succeeds, resulting in a root bash shell.
 
 ### Environment Variable Injection
 
@@ -287,7 +287,7 @@ cat /media/usb/user.txt
 # c8421899aae571f7af486492b71a8ab7
 ```
 
-The real user flag was on a mounted USB drive at `/media/usb/` — only accessible after reaching root (the device requires elevated permissions to read).
+The real user flag was on a mounted USB drive at `/media/usb/`, only accessible after reaching root (the device requires elevated permissions to read).
 
 ---
 
@@ -308,11 +308,11 @@ The complete attack chain:
 
 ### The Troll `user.txt` in `/home/bjoel/`
 
-The most deliberate misdirection in the box. The file exists, is readable by `www-data`, and contains "You won't find what you're looking for here. TRY HARDER." The real flag is on a USB mount that only becomes visible once root is obtained. Running `find / 2>/dev/null | grep user.txt` as root reveals both paths — always worth running even after finding a flag file, since boxes occasionally have flags in non-standard locations.
+The most deliberate misdirection in the box. The file exists, is readable by `www-data`, and contains "You won't find what you're looking for here. TRY HARDER." The real flag is on a USB mount that only becomes visible once root is obtained. Running `find / 2>/dev/null | grep user.txt` as root reveals both paths: always worth running even after finding a flag file, since boxes occasionally have flags in non-standard locations.
 
 ### Wrong LHOST on First Metasploit Run
 
-The first `run` used the default LHOST which pointed at a non-routable internal address (`172.26.213.213`). The exploit completed — image uploaded, payload included in theme — but no session arrived because the callback couldn't reach the listener. Correcting LHOST to the VPN tunnel IP (`tun0` address) resolved it on the second attempt. Always verify LHOST matches the `tun0` interface, not whatever Metasploit auto-detects.
+The first `run` used the default LHOST which pointed at a non-routable internal address (`172.26.213.213`). The exploit completed (image uploaded, payload included in theme), but no session arrived because the callback couldn't reach the listener. Correcting LHOST to the VPN tunnel IP (`tun0` address) resolved it on the second attempt. Always verify LHOST matches the `tun0` interface, not whatever Metasploit auto-detects.
 
 ---
 
@@ -320,7 +320,7 @@ The first `run` used the default LHOST which pointed at a non-routable internal 
 
 | Flag | Value | Location |
 | --- | --- | --- |
-| User | `c8421899aae571f7af486492b71a8ab7` | `/media/usb/user.txt` (mounted USB — root required) |
+| User | `c8421899aae571f7af486492b71a8ab7` | `/media/usb/user.txt` (mounted USB, root required) |
 | Root | `9a0b2b618bef9bfa7ac28c1353d9f318` | `/root/root.txt` |
 
 ---
@@ -339,13 +339,13 @@ The first `run` used the default LHOST which pointed at a non-routable internal 
 
 ## 💡 Key Takeaway
 
-> 💡 **Takeaway:** Environment variables are entirely user-controlled — any user can set `admin=1` before running a command. Using them as an authentication gate inside a SUID binary is not security, it's the illusion of security. SUID binaries must validate privileges through the OS (checking real UID, comparing against `/etc/sudoers`, verifying group membership) — never through data the calling user can freely manipulate.
+> 💡 **Takeaway:** Environment variables are entirely user-controlled: any user can set `admin=1` before running a command. Using them as an authentication gate inside a SUID binary is not security, it's the illusion of security. SUID binaries must validate privileges through the OS (checking real UID, comparing against `/etc/sudoers`, verifying group membership); never through data the calling user can freely manipulate.
 
 ---
 
 ## 🔁 If I Did It Again
 
-Verify `tun0` LHOST before running any Metasploit module — it's a two-second `ip a s tun0` check that saves a failed exploit attempt and the time spent re-reading the output wondering why no session arrived.
+Verify `tun0` LHOST before running any Metasploit module: it's a two-second `ip a s tun0` check that saves a failed exploit attempt and the time spent re-reading the output wondering why no session arrived.
 
 ---
 

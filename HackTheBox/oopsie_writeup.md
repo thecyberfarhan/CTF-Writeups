@@ -1,4 +1,4 @@
-# HTB — Oopsie
+# HTB: Oopsie
 
 ```
  ██████╗  ██████╗ ██████╗ ███████╗██╗███████╗
@@ -34,15 +34,15 @@
 
 ## Progress Checklist
 
-- [x] Port scan — 22 (SSH), 80 (HTTP)
-- [x] Web enumeration — found `/cdn-cgi/login/` login panel
+- [x] Port scan: 22 (SSH), 80 (HTTP)
+- [x] Web enumeration: found `/cdn-cgi/login/` login panel
 - [x] Guest login → IDOR on Accounts page → admin Access ID 34322
-- [x] Cookie manipulation — `user=34322; role=admin` → upload form unlocked
+- [x] Cookie manipulation: `user=34322; role=admin` → upload form unlocked
 - [x] PHP reverse shell uploaded to `/uploads/`
 - [x] Shell as `www-data`
 - [x] `db.php` credential leak → `robert:M3g4C0rpUs3r!`
 - [x] SSH as `robert` → user flag
-- [x] SUID binary `/usr/bin/bugtracker` — PATH hijack via `/tmp/cat`
+- [x] SUID binary `/usr/bin/bugtracker`: PATH hijack via `/tmp/cat`
 - [x] Root shell → root flag
 
 ---
@@ -67,15 +67,15 @@
 
 ## TL;DR
 
-Apache box running a repair management web app. Guest login is available but the upload feature is locked behind an authorization check that trusts client-supplied cookies. IDOR on the Accounts page leaks the admin's numeric user ID (34322). Swapping your cookie from `user=2233` to `user=34322` bypasses the check and exposes the file upload form — no password needed. Upload a PHP reverse shell, trigger it from `/uploads/`, land as `www-data`. Read `db.php` in the webroot for `robert:M3g4C0rpUs3r!`, SSH in, grab the user flag. A SUID binary (`/usr/bin/bugtracker`) calls `cat` without a full path, making it trivially hijackable via PATH manipulation — drop a fake `cat` in `/tmp`, prepend `/tmp` to `$PATH`, run the binary, get a root shell.
+Apache box running a repair management web app. Guest login is available but the upload feature is locked behind an authorization check that trusts client-supplied cookies. IDOR on the Accounts page leaks the admin's numeric user ID (34322). Swapping your cookie from `user=2233` to `user=34322` bypasses the check and exposes the file upload form, no password needed. Upload a PHP reverse shell, trigger it from `/uploads/`, land as `www-data`. Read `db.php` in the webroot for `robert:M3g4C0rpUs3r!`, SSH in, grab the user flag. A SUID binary (`/usr/bin/bugtracker`) calls `cat` without a full path, making it trivially hijackable via PATH manipulation: drop a fake `cat` in `/tmp`, prepend `/tmp` to `$PATH`, run the binary, get a root shell.
 
 ---
 
 ## Introduction
 
-Oopsie is the second box in HTB's Starting Point track and it's basically a masterclass in "trusting the client is a terrible idea." The web app hands you a guest session cookie and then assumes you'd never dream of editing it. One IDOR plus a cookie tweak later and you've got the admin's file upload form. From there it's classic PHP shell upload → credential reuse → SUID PATH hijack. No CVEs, no exotic exploits — just the application doing exactly what you tell it to, because it never learned to question you.
+Oopsie is the second box in HTB's Starting Point track and it's basically a masterclass in "trusting the client is a terrible idea." The web app hands you a guest session cookie and then assumes you'd never dream of editing it. One IDOR plus a cookie tweak later and you've got the admin's file upload form. From there it's classic PHP shell upload → credential reuse → SUID PATH hijack. No CVEs, no exotic exploits, just the application doing exactly what you tell it to, because it never learned to question you.
 
-The attack chain touches three distinct vulnerability classes: broken access control (IDOR + cookie manipulation), insecure file upload, and a SUID binary with an unsafe `system()` call — a greatest-hits anthology for web pentesting fundamentals.
+The attack chain touches three distinct vulnerability classes: broken access control (IDOR + cookie manipulation), insecure file upload, and a SUID binary with an unsafe `system()` call, a greatest-hits anthology for web pentesting fundamentals.
 
 ---
 
@@ -94,7 +94,7 @@ Two open ports, nothing exotic:
 | 22/tcp | SSH | OpenSSH 7.6p1 Ubuntu 4ubuntu0.3 |
 | 80/tcp | HTTP | Apache httpd 2.4.29 (Ubuntu) |
 
-SSH is Ubuntu 18.04-era (kernel 4.15.0-76-generic, confirmed later from the shell banner). The web title returned as "Welcome" — nondescript, which usually means there's something worth finding inside.
+SSH is Ubuntu 18.04-era (kernel 4.15.0-76-generic, confirmed later from the shell banner). The web title returned as "Welcome", nondescript, which usually means there's something worth finding inside.
 
 ### Web Enumeration
 
@@ -112,18 +112,18 @@ Key discoveries:
 | `/cdn-cgi/login/` | 200 | Login panel |
 | `/cdn-cgi/login/index.php` | 200 | Same login page |
 | `/cdn-cgi/login/admin.php` | 302 → login | Admin panel (redirects unauthenticated) |
-| `/cdn-cgi/login/db.php` | 200 | Empty response body — suspicious |
+| `/cdn-cgi/login/db.php` | 200 | Empty response body, suspicious |
 | `/uploads/` | 301 | Directory exists, likely upload destination |
 
 The `/cdn-cgi/` path is worth a note: in production this path is Cloudflare's namespace. Someone thought it was a clever hiding spot, or just grabbed a template. Either way, feroxbuster found it anyway.
 
-Also ran `searchsploit Apache 2.4.29` — nothing useful remotely exploitable without credentials. Dead end confirmed early, time to move on to the application logic.
+Also ran `searchsploit Apache 2.4.29`: nothing useful remotely exploitable without credentials. Dead end confirmed early, time to move on to the application logic.
 
 ---
 
 ## Foothold
 
-### Login Panel — Guest Access
+### Login Panel: Guest Access
 
 Browsing to `http://10.129.29.145/cdn-cgi/login/` revealed a login form with a convenient "Login as Guest" link at the bottom. Clicking it set the session cookies:
 
@@ -134,7 +134,7 @@ role=guest
 
 The app loaded a "Repair Management System" for MegaCorp Automotive with four navigation items: Account, Branding, Clients, and Uploads.
 
-### IDOR — Leaking the Admin Access ID
+### IDOR: Leaking the Admin Access ID
 
 The Accounts page URL pattern was immediately telling:
 
@@ -142,7 +142,7 @@ The Accounts page URL pattern was immediately telling:
 /cdn-cgi/login/admin.php?content=accounts&id=2
 ```
 
-That `id=2` is a sequential integer — the single most reliable thing in web pentesting to try decrementing. Changing it to `id=1`:
+That `id=2` is a sequential integer: the single most reliable thing in web pentesting to try decrementing. Changing it to `id=1`:
 
 ```
 http://10.129.29.145/cdn-cgi/login/admin.php?content=accounts&id=1
@@ -154,22 +154,22 @@ Returned the admin account record, leaking:
 - **Email:** (admin email)  
 - **Access ID:** **34322**
 
-No authentication required to view someone else's account record. Classic IDOR — the app checked that you were logged in as *a* user, not that you were asking about *your* user.
+No authentication required to view someone else's account record. Classic IDOR: the app checked that you were logged in as *a* user, not that you were asking about *your* user.
 
-### Cookie Manipulation — Bypassing Upload Authorization
+### Cookie Manipulation: Bypassing Upload Authorization
 
 The Uploads page responded with "This action require super admin rights" for the guest session. Testing cookie variations confirmed the check was on the `user` value, not `role`:
 
 | Cookie | Uploads page result |
 |---|---|
 | `user=2233; role=guest` | "This action require super admin rights." |
-| `user=2233; role=admin` | Same block — role alone doesn't matter |
+| `user=2233; role=admin` | Same block: role alone doesn't matter |
 | `user=34322; role=guest` | **Upload form appeared** |
 | `user=34322; role=admin` | Upload form appeared |
 
 The server was comparing the `user` cookie value against a database of authorized user IDs for the uploads feature. Since that value came straight from the client cookie with no signature or session binding, swapping it in Firefox DevTools (or Burp) was all it took.
 
-The page still showed "Logged in as Guest" in the navbar — the app's identity display and its authorization check were reading from different sources. A wonderful reminder that authorization bugs don't always announce themselves.
+The page still showed "Logged in as Guest" in the navbar: the app's identity display and its authorization check were reading from different sources. A wonderful reminder that authorization bugs don't always announce themselves.
 
 ---
 
@@ -181,7 +181,7 @@ With the upload form accessible, grabbed Pentest Monkey's PHP reverse shell from
 
 The server confirmed: **"The file php-reverse-shell.php has been uploaded."**
 
-The feroxbuster scan had already revealed `/uploads/` — that's where it went. Started a listener:
+The feroxbuster scan had already revealed `/uploads/`: that's where it went. Started a listener:
 
 ```bash
 nc -lvnp 4444
@@ -206,7 +206,7 @@ Shell as `www-data`. Python wasn't on the box (`python: not found`), so used the
 
 Not perfect, but it works.
 
-### Credential Discovery — db.php
+### Credential Discovery: db.php
 
 Poked around the webroot looking for config files:
 
@@ -214,7 +214,7 @@ Poked around the webroot looking for config files:
 find /var/www/html -type f 2>/dev/null
 ```
 
-`/var/www/html/cdn-cgi/login/db.php` stood out — it had returned an empty response body earlier from feroxbuster, which usually means it's a PHP file with no output (i.e., a pure config include). Reading it:
+`/var/www/html/cdn-cgi/login/db.php` stood out: it had returned an empty response body earlier from feroxbuster, which usually means it's a PHP file with no output (i.e., a pure config include). Reading it:
 
 ```bash
 cat /var/www/html/cdn-cgi/login/db.php
@@ -228,7 +228,7 @@ $conn = mysqli_connect('localhost','robert','M3g4C0rpUs3r!','garage');
 
 Plaintext database credentials: `robert:M3g4C0rpUs3r!`
 
-Tried them on SSH immediately — because credential reuse is a law of nature, not just a habit:
+Tried them on SSH immediately: because credential reuse is a law of nature, not just a habit:
 
 ```bash
 ssh robert@10.129.29.145
@@ -252,7 +252,7 @@ f2c74ee8db7983851ab2a96a44eb7981
 
 ### Enumerating for Privilege Escalation
 
-Standard first move — find files owned by unusual groups:
+Standard first move: find files owned by unusual groups:
 
 ```bash
 find / -group bugtracker 2>/dev/null
@@ -296,13 +296,13 @@ system
 cat /root/reports/
 ```
 
-No full path on `cat`. It builds the command string with a bare `cat` and passes it to `system()`. That means whatever binary is named `cat` and appears first in `$PATH` will be executed — with root privileges, because the SUID bit elevated the process before the `system()` call happened.
+No full path on `cat`. It builds the command string with a bare `cat` and passes it to `system()`. That means whatever binary is named `cat` and appears first in `$PATH` will be executed, with root privileges, because the SUID bit elevated the process before the `system()` call happened.
 
 ---
 
 ## Exploitation
 
-### PATH Hijack — SUID Privilege Escalation
+### PATH Hijack: SUID Privilege Escalation
 
 The plan: drop a fake `cat` script in `/tmp` that spawns a shell, then make sure `/tmp` is first in `$PATH` before running the SUID binary.
 
@@ -326,7 +326,7 @@ Provide Bug ID: 1
 uid=0(root) gid=1000(robert) groups=1000(robert),1001(bugtracker)
 ```
 
-Root shell. The fake `cat` was executed by `system()` inside the SUID process, so `uid=0` — even though `gid` and group memberships still show `robert`'s values (the effective UID was elevated by SUID; the groups weren't).
+Root shell. The fake `cat` was executed by `system()` inside the SUID process, so `uid=0`, even though `gid` and group memberships still show `robert`'s values (the effective UID was elevated by SUID; the groups weren't).
 
 ### Root Flag
 
@@ -344,11 +344,11 @@ af13b0bee69f8a877c3faf667f7beacf
 
 ## Rabbit Holes
 
-**Trying to escalate via role=admin cookie alone:** The intuitive first guess after seeing `role=guest` in the cookie was to change it to `role=admin`. Tested it. The upload restriction persisted. The authorization check on the server side didn't actually read the `role` cookie value for the uploads endpoint — only `user`. Spent a few curl iterations on this before confirming the pattern from the accounts IDOR.
+**Trying to escalate via role=admin cookie alone:** The intuitive first guess after seeing `role=guest` in the cookie was to change it to `role=admin`. Tested it. The upload restriction persisted. The authorization check on the server side didn't actually read the `role` cookie value for the uploads endpoint: only `user`. Spent a few curl iterations on this before confirming the pattern from the accounts IDOR.
 
-**searchsploit on Apache 2.4.29:** Went down the CVE rabbit hole looking for an unauthenticated Apache exploit. Nothing applicable — the relevant CVEs (path traversal 2.4.49/50) were for later versions. The application-layer vulnerabilities were always the entry point, not the web server itself.
+**searchsploit on Apache 2.4.29:** Went down the CVE rabbit hole looking for an unauthenticated Apache exploit. Nothing applicable: the relevant CVEs (path traversal 2.4.49/50) were for later versions. The application-layer vulnerabilities were always the entry point, not the web server itself.
 
-**python pty spawn failing:** First instinct after getting the `www-data` shell was `python -c 'import pty; ...'` — the standard PTY upgrade. Got `python: not found`. The box is Ubuntu 18.04 with Python 3 only, and even that required `python3`. Switched to `/usr/bin/script -qc /bin/bash /dev/null` which gave a functional shell without the full readline/job control experience, but was stable enough.
+**python pty spawn failing:** First instinct after getting the `www-data` shell was `python -c 'import pty; ...'`, the standard PTY upgrade. Got `python: not found`. The box is Ubuntu 18.04 with Python 3 only, and even that required `python3`. Switched to `/usr/bin/script -qc /bin/bash /dev/null` which gave a functional shell without the full readline/job control experience, but was stable enough.
 
 ---
 
@@ -383,15 +383,15 @@ af13b0bee69f8a877c3faf667f7beacf
 
 ## Key Takeaway
 
-Authorization in web applications has to live on the server — never in a cookie the user controls. The entire Oopsie attack chain ran on one assumption the developers got wrong: that a client-supplied `user` value is trustworthy. Fix that one mistake and there's no IDOR, no cookie manipulation, and no path to the upload form. The rest of the chain (credential in db.php, SUID PATH hijack) are compounding mistakes that wouldn't have mattered without that first door open.
+Authorization in web applications has to live on the server, never in a cookie the user controls. The entire Oopsie attack chain ran on one assumption the developers got wrong: that a client-supplied `user` value is trustworthy. Fix that one mistake and there's no IDOR, no cookie manipulation, and no path to the upload form. The rest of the chain (credential in db.php, SUID PATH hijack) are compounding mistakes that wouldn't have mattered without that first door open.
 
-The escalation is also a good reminder that SUID binaries are permanently in scope for PATH hijack analysis. If `strings` on a SUID binary shows a bare command name — `cat`, `find`, `ls`, anything — and you control `$PATH`, you control what runs as root.
+The escalation is also a good reminder that SUID binaries are permanently in scope for PATH hijack analysis. If `strings` on a SUID binary shows a bare command name (`cat`, `find`, `ls`, anything) and you control `$PATH`, you control what runs as root.
 
 ---
 
 ## If I Did It Again
 
-I'd hit the accounts IDOR before even touching the cookie manipulation. The URL pattern (`?content=accounts&id=2`) is immediately suspicious and decrementing the ID is a two-second test — should have been the first thing tried rather than the second.
+I'd hit the accounts IDOR before even touching the cookie manipulation. The URL pattern (`?content=accounts&id=2`) is immediately suspicious and decrementing the ID is a two-second test: should have been the first thing tried rather than the second.
 
 For the privesc, I'd run `strings` on every SUID binary as a first pass before even trying LinPEAS. The `bugtracker` binary analysis took about 30 seconds and the PATH hijack became immediately obvious. When `strings` shows `system` and a bare command name in the same binary, you already have the write-up.
 

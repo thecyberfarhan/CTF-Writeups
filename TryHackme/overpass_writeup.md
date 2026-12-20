@@ -36,9 +36,9 @@
 
 ## Progress Checklist
 
-- [x] Port scan — SSH (22), HTTP (80/Golang net/http)
-- [x] Web recon — "Overpass" password manager; `gobuster` found `/admin`, `/aboutus`, `/downloads`
-- [x] Read `/login.js` in DevTools — found client-side-only session check
+- [x] Port scan: SSH (22), HTTP (80/Golang net/http)
+- [x] Web recon: "Overpass" password manager; `gobuster` found `/admin`, `/aboutus`, `/downloads`
+- [x] Read `/login.js` in DevTools: found client-side-only session check
 - [x] Set `SessionToken` cookie to an arbitrary value → `/admin` unlocked
 - [x] Pulled passphrase-protected RSA private key for `james` from `/admin`
 - [x] `ssh2john id_rsa > hash` → `john` with rockyou.txt → passphrase `james13`
@@ -52,25 +52,25 @@
 
 ## 🛠️ Tools Used
 
-- 🔎 Nmap — port scanning and service detection
-- 🌐 gobuster — web content/directory discovery
-- 🖥️ Browser DevTools — reading `login.js`, setting the `SessionToken` cookie
-- 🔑 ssh2john / John the Ripper — cracking the RSA key passphrase
-- 🐚 SSH — authenticated shell as `james`
-- 🐍 python3 http.server — serving the malicious `buildscript.sh`
-- 📡 netcat — catching the root reverse shell
+- 🔎 Nmap: port scanning and service detection
+- 🌐 gobuster: web content/directory discovery
+- 🖥️ Browser DevTools: reading `login.js`, setting the `SessionToken` cookie
+- 🔑 ssh2john / John the Ripper: cracking the RSA key passphrase
+- 🐚 SSH: authenticated shell as `james`
+- 🐍 python3 http.server: serving the malicious `buildscript.sh`
+- 📡 netcat: catching the root reverse shell
 
 ---
 
 ## ⚡ TL;DR
 
-Overpass serves a Go-based "password manager" on port 80. `gobuster` finds `/admin`, whose login is gated entirely in the browser — `login.js` stores whatever the API returns as a `SessionToken` cookie, and the admin page only checks that the cookie *exists*. Setting that cookie to anything unlocks a page holding a passphrase-protected RSA key for `james`. `ssh2john` + `john` crack the passphrase (`james13`), and the key logs in over SSH. On the box, root's crontab runs `curl overpass.thm/downloads/src/buildscript.sh | bash` every minute, and `/etc/hosts` is world-writable — point the hostname at your own box, serve a reverse shell as the script, and root connects back in under sixty seconds.
+Overpass serves a Go-based "password manager" on port 80. `gobuster` finds `/admin`, whose login is gated entirely in the browser: `login.js` stores whatever the API returns as a `SessionToken` cookie, and the admin page only checks that the cookie *exists*. Setting that cookie to anything unlocks a page holding a passphrase-protected RSA key for `james`. `ssh2john` + `john` crack the passphrase (`james13`), and the key logs in over SSH. On the box, root's crontab runs `curl overpass.thm/downloads/src/buildscript.sh | bash` every minute, and `/etc/hosts` is world-writable: point the hostname at your own box, serve a reverse shell as the script, and root connects back in under sixty seconds.
 
 ---
 
 ## 📖 Introduction
 
-**Overpass** is a THM Easy box built around a textbook **broken authentication** flaw (OWASP A07:2021) and a classic **remote-code-execution-by-cron** privesc. The foothold needs no exploit code at all — just reading the JavaScript the server already hands you and noticing it never actually checks anything. The escalation is a `curl | bash` pattern running as root, made trivially hijackable by a world-writable `/etc/hosts`. Neither step involves a CVE; both are configuration and design failures that show up in real environments constantly.
+**Overpass** is a THM Easy box built around a textbook **broken authentication** flaw (OWASP A07:2021) and a classic **remote-code-execution-by-cron** privesc. The foothold needs no exploit code at all, just reading the JavaScript the server already hands you and noticing it never actually checks anything. The escalation is a `curl | bash` pattern running as root, made trivially hijackable by a world-writable `/etc/hosts`. Neither step involves a CVE; both are configuration and design failures that show up in real environments constantly.
 
 ### Prerequisites
 
@@ -95,9 +95,9 @@ nmap -sC -sV -oN nmap_initial.txt 10.10.x.x
 | Port | Service | Version / Detail |
 | --- | --- | --- |
 | 22/tcp | SSH | OpenSSH 7.6p1 Ubuntu 4ubuntu0.3 |
-| 80/tcp | HTTP | Golang net/http server — "Overpass" |
+| 80/tcp | HTTP | Golang net/http server, "Overpass" |
 
-Two ports. The HTTP server is a Go binary advertising itself as a "military-grade, open-source password manager." No obvious framework CVEs to chase — this is custom code.
+Two ports. The HTTP server is a Go binary advertising itself as a "military-grade, open-source password manager." No obvious framework CVEs to chase: this is custom code.
 
 ### Web Enumeration
 
@@ -138,7 +138,7 @@ async function login() {
 }
 ```
 
-The API returns either the literal string `"Incorrect credentials"` or a token. The client treats *anything else* as valid and stores it. `/admin` itself only checks that `SessionToken` exists — there's no server-side session table being consulted at all. This is an IDOR's cousin: not "guess someone else's ID," but "there was never a lock on the door."
+The API returns either the literal string `"Incorrect credentials"` or a token. The client treats *anything else* as valid and stores it. `/admin` itself only checks that `SessionToken` exists: there's no server-side session table being consulted at all. This is an IDOR's cousin: not "guess someone else's ID," but "there was never a lock on the door."
 
 ### Setting the Cookie
 
@@ -156,7 +156,7 @@ DEK-Info: AES-128-CBC,9F85D92F34F42626F13A7493AB48F337
 -----END RSA PRIVATE KEY-----
 ```
 
-`Proc-Type: 4,ENCRYPTED` — passphrase-protected. The key alone isn't enough.
+`Proc-Type: 4,ENCRYPTED`: passphrase-protected. The key alone isn't enough.
 
 ### Cracking the Passphrase
 
@@ -195,7 +195,7 @@ james@overpass-prod:~$ id
 uid=1001(james) gid=1001(james) groups=1001(james)
 ```
 
-Already a full TTY via SSH — no `script`/PTY upgrade needed.
+Already a full TTY via SSH: no `script`/PTY upgrade needed.
 
 ### User Flag
 
@@ -223,7 +223,7 @@ cat /etc/crontab
 * * * * * root curl overpass.thm/downloads/src/buildscript.sh | bash
 ```
 
-Every minute, **root** fetches a script by hostname and pipes it straight to `bash`. No pinned IP, no signature check — whatever `overpass.thm` resolves to, root executes.
+Every minute, **root** fetches a script by hostname and pipes it straight to `bash`. No pinned IP, no signature check: whatever `overpass.thm` resolves to, root executes.
 
 ### Can james control resolution?
 
@@ -243,11 +243,11 @@ World-writable. `james` can add an entry for `overpass.thm` and the root cron wi
 
 The complete attack chain:
 
-1. **Broken client-side auth** — `/admin` trusts cookie presence, not validity → leaked RSA key for `james`
-2. **Passphrase crack** — `ssh2john` + `john` → `james13` → SSH access
-3. **Crontab enum** — root runs `curl overpass.thm/... | bash` every minute
-4. **`/etc/hosts` hijack** — world-writable, redirect `overpass.thm` to attack box
-5. **Payload delivery** — serve malicious `buildscript.sh` → root reverse shell → root flag
+1. **Broken client-side auth**: `/admin` trusts cookie presence, not validity → leaked RSA key for `james`
+2. **Passphrase crack**: `ssh2john` + `john` → `james13` → SSH access
+3. **Crontab enum**: root runs `curl overpass.thm/... | bash` every minute
+4. **`/etc/hosts` hijack**: world-writable, redirect `overpass.thm` to attack box
+5. **Payload delivery**: serve malicious `buildscript.sh` → root reverse shell → root flag
 
 ### Step-by-Step
 
@@ -297,15 +297,15 @@ thm{7f336f8c359dbac18d54fdd64ea753bb}
 
 ### SQLi Fuzzing on /api/login
 
-First instinct on seeing `/api/login` was to throw `' OR 1=1--` at it. It's a Go `net/http` handler with no SQL anywhere near the login decision — a few minutes wasted before doing the obvious thing and reading the client JS. The vuln was sitting in plaintext in the browser the entire time.
+First instinct on seeing `/api/login` was to throw `' OR 1=1--` at it. It's a Go `net/http` handler with no SQL anywhere near the login decision. A few minutes wasted before doing the obvious thing and reading the client JS. The vuln was sitting in plaintext in the browser the entire time.
 
 ### The /downloads Source Dive
 
-`/downloads` serves the full Go source for the "Overpass" app. Spent a while reversing it for hardcoded secrets or a crypto flaw in password storage. There's a vulnerable-looking weak-encryption routine in there, but it's a dead end for *this* path — the crontab is the intended route and far shorter.
+`/downloads` serves the full Go source for the "Overpass" app. Spent a while reversing it for hardcoded secrets or a crypto flaw in password storage. There's a vulnerable-looking weak-encryption routine in there, but it's a dead end for *this* path: the crontab is the intended route and far shorter.
 
 ### SUID Hunting
 
-Ran `find / -perm -4000 2>/dev/null` out of habit. Nothing unusual — stock `sudo`, `passwd`, `mount`. Cost nothing but attention; the crontab was the real answer and should have been checked first.
+Ran `find / -perm -4000 2>/dev/null` out of habit. Nothing unusual: stock `sudo`, `passwd`, `mount`. Cost nothing but attention; the crontab was the real answer and should have been checked first.
 
 ### Port 80 Permission Error
 
@@ -336,13 +336,13 @@ First attempt at `python3 -m http.server 80` without `sudo` → `PermissionError
 
 ## 💡 Key Takeaway
 
-> 💡 **Takeaway:** Broken authentication doesn't need to be subtle to be devastating — here it was "the server trusts a cookie it never issued." Read client-side JavaScript *before* attacking the server; the logic flaw is often sitting there in plaintext. On the privesc side, `curl | bash` as root is a standing invitation — check crontabs and world-writable `/etc` files before reaching for linpeas.
+> 💡 **Takeaway:** Broken authentication doesn't need to be subtle to be devastating: here it was "the server trusts a cookie it never issued." Read client-side JavaScript *before* attacking the server; the logic flaw is often sitting there in plaintext. On the privesc side, `curl | bash` as root is a standing invitation: check crontabs and world-writable `/etc` files before reaching for linpeas.
 
 ---
 
 ## 🔁 If I Did It Again
 
-Open DevTools on `/admin` before opening a terminal at all — the whole foothold lives in `login.js`, and the SQLi detour was pure wasted motion. After landing as `james`, the first three commands should be `cat /etc/crontab`, `ls -la /etc/hosts`, and `find /etc -writable -not -user root` — not a full enumeration script. The intended path reveals itself in under ten seconds once you look in the right place.
+Open DevTools on `/admin` before opening a terminal at all: the whole foothold lives in `login.js`, and the SQLi detour was pure wasted motion. After landing as `james`, the first three commands should be `cat /etc/crontab`, `ls -la /etc/hosts`, and `find /etc -writable -not -user root`, not a full enumeration script. The intended path reveals itself in under ten seconds once you look in the right place.
 
 ---
 

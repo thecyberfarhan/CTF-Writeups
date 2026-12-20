@@ -37,11 +37,11 @@
 
 ## Progress Checklist
 
-- [x] Port scan — SSH (22), HTTP (80)
-- [x] Web directory brute force — found `/admin/`
+- [x] Port scan: SSH (22), HTTP (80)
+- [x] Web directory brute force: found `/admin/`
 - [x] Discovered username `admin` in HTML source comment
 - [x] Hydra HTTP POST brute force → password cracked
-- [x] Logged into admin panel — retrieved encrypted SSH private key
+- [x] Logged into admin panel: retrieved encrypted SSH private key
 - [x] Cracked SSH key passphrase with John the Ripper (`rockinroll`)
 - [x] SSH login as `john` using cracked key
 - [x] Retrieved user flag
@@ -55,11 +55,11 @@
 
 ## 🛠️ Tools Used
 
-- 🔎 RustScan + Nmap — port scanning and service detection
-- 🕷️ Feroxbuster — web directory enumeration
-- 🐉 Hydra — HTTP POST form brute force
-- 🔑 ssh2john + John the Ripper — SSH key passphrase and shadow hash cracking
-- 🔐 SSH — authenticated user shell
+- 🔎 RustScan + Nmap: port scanning and service detection
+- 🕷️ Feroxbuster: web directory enumeration
+- 🐉 Hydra: HTTP POST form brute force
+- 🔑 ssh2john + John the Ripper: SSH key passphrase and shadow hash cracking
+- 🔐 SSH: authenticated user shell
 
 ---
 
@@ -71,7 +71,7 @@ A username left in an HTML comment led to a Hydra brute force of the admin panel
 
 ## 📖 Introduction
 
-Today's target is **Brute It** — a box that doesn't waste time on subtlety. The name tells you the method, an HTML comment tells you the username, and the admin panel hands you an SSH key once you've knocked loudly enough with Hydra. The privilege escalation path is a masterclass in how a single dangerous `sudo` rule can unravel an entire system: `sudo cat` sounds harmless until you realise it can read `/etc/shadow`, the one file that was standing between an unprivileged user and root access. Subtle, this box is not. Educational, absolutely.
+Today's target is **Brute It**: a box that doesn't waste time on subtlety. The name tells you the method, an HTML comment tells you the username, and the admin panel hands you an SSH key once you've knocked loudly enough with Hydra. The privilege escalation path is a masterclass in how a single dangerous `sudo` rule can unravel an entire system: `sudo cat` sounds harmless until you realise it can read `/etc/shadow`, the one file that was standing between an unprivileged user and root access. Subtle, this box is not. Educational, absolutely.
 
 ### Prerequisites
 
@@ -102,7 +102,7 @@ rustscan -a 10.48.165.203 -r 1-65535 --ulimit 5000 -- -Pn -sC -sV
 | 22/tcp | SSH | OpenSSH 7.6p1 Ubuntu 4ubuntu0.3 |
 | 80/tcp | HTTP | Apache httpd 2.4.29 (Ubuntu) |
 
-Standard two-port setup. Apache 2.4.29 is showing some age — Ubuntu 18.04 era. The HTTP title returns the default Apache page, which means the actual content is hiding somewhere else. Time to enumerate.
+Standard two-port setup. Apache 2.4.29 is showing some age: Ubuntu 18.04 era. The HTTP title returns the default Apache page, which means the actual content is hiding somewhere else. Time to enumerate.
 
 ### Web Directory Enumeration
 
@@ -125,7 +125,7 @@ feroxbuster -u http://10.48.165.203 \
 
 `/admin/` is the target. The existence of `/admin/panel/` suggests something waits beyond a successful login.
 
-### HTML Source — Username in a Comment
+### HTML Source: Username in a Comment
 
 *Viewing the admin login page source:*
 
@@ -137,7 +137,7 @@ view-source:http://10.48.165.203/admin/
 <!-- Hey john, if you do not remember, the username is admin -->
 ```
 
-Someone left a note for John. We're reading John's mail now. Username: `admin`. The comment also leaks the name `john` — which becomes relevant later as a system user.
+Someone left a note for John. We're reading John's mail now. Username: `admin`. The comment also leaks the name `john`, which becomes relevant later as a system user.
 
 ---
 
@@ -145,9 +145,9 @@ Someone left a note for John. We're reading John's mail now. Username: `admin`. 
 
 *(~5 mins into the box)*
 
-### HTTP POST Brute Force — Hydra
+### HTTP POST Brute Force: Hydra
 
-With the username confirmed as `admin`, Hydra attacks the login form. The failure string (`Invalid`) was identified by submitting a wrong password manually and checking the response — a required step before constructing the Hydra command correctly.
+With the username confirmed as `admin`, Hydra attacks the login form. The failure string (`Invalid`) was identified by submitting a wrong password manually and checking the response, a required step before constructing the Hydra command correctly.
 
 *Brute forcing the admin login with rockyou.txt:*
 
@@ -161,17 +161,17 @@ hydra -l admin -P /usr/share/wordlists/rockyou.txt 10.48.165.203 \
 [80][http-post-form] host: 10.48.165.203   login: admin   password: xavier
 ```
 
-*(truncated — full attempt log in notes)*
+*(truncated: full attempt log in notes)*
 
 Password: `xavier`. Admin panel access confirmed.
 
-### Admin Panel — SSH Private Key
+### Admin Panel: SSH Private Key
 
-Inside the admin panel at `/admin/panel/`, the page surfaces an RSA private key for user `john` — encrypted with a passphrase. The key was copied and saved locally as `id_rsa`.
+Inside the admin panel at `/admin/panel/`, the page surfaces an RSA private key for user `john`, encrypted with a passphrase. The key was copied and saved locally as `id_rsa`.
 
-### SSH Key Passphrase Cracking — John the Ripper
+### SSH Key Passphrase Cracking: John the Ripper
 
-**Why crack an SSH key passphrase?** An encrypted SSH private key is useless without its passphrase — the passphrase derives the decryption key that unlocks the actual RSA key material. `ssh2john` converts the key into a hash format John the Ripper understands, then rockyou.txt does the rest.
+**Why crack an SSH key passphrase?** An encrypted SSH private key is useless without its passphrase: the passphrase derives the decryption key that unlocks the actual RSA key material. `ssh2john` converts the key into a hash format John the Ripper understands, then rockyou.txt does the rest.
 
 *Converting the key to a crackable hash:*
 
@@ -229,7 +229,7 @@ The flag is self-aware. Points for honesty.
 
 *(~12 mins into the box)*
 
-### sudo cat — Reading /etc/shadow
+### sudo cat: Reading /etc/shadow
 
 *Checking sudo permissions:*
 
@@ -242,7 +242,7 @@ User john may run the following commands on bruteit:
     (root) NOPASSWD: /bin/cat
 ```
 
-**Why is `sudo cat` dangerous?** `cat` reads files and prints their contents to stdout — nothing more. But when run as root, it can read *any* file on the system, including files that are normally restricted to root only. `/etc/shadow` stores hashed passwords for every user account. A low-privilege user can't read it directly — but `sudo cat` bypasses that restriction entirely.
+**Why is `sudo cat` dangerous?** `cat` reads files and prints their contents to stdout. Nothing more. But when run as root, it can read *any* file on the system, including files that are normally restricted to root only. `/etc/shadow` stores hashed passwords for every user account. A low-privilege user can't read it directly, but `sudo cat` bypasses that restriction entirely.
 
 *Reading the shadow file:*
 
@@ -256,11 +256,11 @@ root:$6$zdk0.jUm$Vya24cGzM1duJkwM5b17Q205xDJ47LOAg/OpZvJ1gKbLF8PJBdKJA4a6M.JYPUT
 john:$6$iODd0YaH$BA2G28eil/ZUZAV5uNaiNPE0Pa6XHWUFp7uNTp2mooxwa4UzhfC0kjpzPimy1slPNm9r/9soRw8KqrSgfDPfI0:18490:0:99999:7:::
 ```
 
-*(truncated — only root and john hashes are actionable)*
+*(truncated: only root and john hashes are actionable)*
 
 ### Cracking the Root Hash
 
-The root hash format is `$6$` — SHA-512 crypt, Hashcat mode 1800 / John type `sha512crypt`. Rockyou.txt handles it in under a second.
+The root hash format is `$6$`: SHA-512 crypt, Hashcat mode 1800 / John type `sha512crypt`. Rockyou.txt handles it in under a second.
 
 *Saving the root hash and cracking it:*
 
@@ -276,7 +276,7 @@ football         (root)
 
 Root password: `football`.
 
-### su root — Becoming Root
+### su root: Becoming Root
 
 With the plaintext root password in hand, `su` completes the escalation without any further tricks needed.
 
@@ -322,7 +322,7 @@ The complete attack chain, end to end:
 
 ### Attempting SSH Without `-i`
 
-First SSH attempt reflexively ran without specifying the key file — prompted for a password instead of the passphrase, which failed since `john` has no password authentication configured. One `Ctrl+C` and a corrected command later, `-i id_rsa` sorted it.
+First SSH attempt reflexively ran without specifying the key file, prompted for a password instead of the passphrase, which failed since `john` has no password authentication configured. One `Ctrl+C` and a corrected command later, `-i id_rsa` sorted it.
 
 ---
 
@@ -343,20 +343,20 @@ First SSH attempt reflexively ran without specifying the key file — prompted f
 | Weak admin password (`xavier`) in rockyou.txt | High | Enforce strong password policy; implement account lockout or rate limiting on login forms |
 | Encrypted SSH key exposed via admin panel | High | Private keys should never be accessible through a web interface; use certificate-based SSH with keys stored only on authorised hosts |
 | Weak SSH key passphrase (`rockinroll`) | High | Use a long, randomly generated passphrase for any SSH key; consider a hardware token |
-| `sudo cat` with `NOPASSWD` | Critical | `cat` can read any file as root — granting this is equivalent to granting read access to the entire filesystem; remove it entirely from `sudoers` |
+| `sudo cat` with `NOPASSWD` | Critical | `cat` can read any file as root: granting this is equivalent to granting read access to the entire filesystem; remove it entirely from `sudoers` |
 | Weak root password (`football`) in rockyou.txt | Critical | Root password must be long and random; disable direct root login via `su` and require `sudo` with MFA |
 
 ---
 
 ## 💡 Key Takeaway
 
-> 💡 **Takeaway:** `sudo cat` is not a safe alternative to `sudo vim` or `sudo bash` — the ability to read any file as root is all an attacker needs to extract `/etc/shadow`, `/root/.ssh/id_rsa`, or any other secret on the system. Before adding anything to `sudoers`, ask: "what happens if this binary reads a file it shouldn't?" If the answer is "total compromise," keep it off the list.
+> 💡 **Takeaway:** `sudo cat` is not a safe alternative to `sudo vim` or `sudo bash`: the ability to read any file as root is all an attacker needs to extract `/etc/shadow`, `/root/.ssh/id_rsa`, or any other secret on the system. Before adding anything to `sudoers`, ask: "what happens if this binary reads a file it shouldn't?" If the answer is "total compromise," keep it off the list.
 
 ---
 
 ## 🔁 If I Did It Again
 
-Pipe the `/etc/shadow` output directly through John on the victim side isn't possible (no John on target), but save a step by pulling only the root line with `sudo cat /etc/shadow | grep root` rather than copying the entire file — cleaner notes, same result.
+Pipe the `/etc/shadow` output directly through John on the victim side isn't possible (no John on target), but save a step by pulling only the root line with `sudo cat /etc/shadow | grep root` rather than copying the entire file, cleaner notes, same result.
 
 ---
 

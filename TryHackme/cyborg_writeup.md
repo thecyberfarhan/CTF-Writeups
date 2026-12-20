@@ -36,15 +36,15 @@
 
 ## Progress Checklist
 
-- [x] Port scan — SSH (22), HTTP (80)
-- [x] Feroxbuster — found `/admin/`, `/etc/squid/`
-- [x] Read admin shoutbox — collected usernames: Josh, Adam, Alex
+- [x] Port scan: SSH (22), HTTP (80)
+- [x] Feroxbuster: found `/admin/`, `/etc/squid/`
+- [x] Read admin shoutbox: collected usernames: Josh, Adam, Alex
 - [x] Downloaded `archive.tar` from `/admin/`
 - [x] Found exposed Squid proxy credentials at `/etc/squid/passwd`
-- [x] Identified `$apr1$` (md5crypt) hash format — cracked with John → `squidward`
-- [x] Extracted `archive.tar` — identified as a BorgBackup repository
+- [x] Identified `$apr1$` (md5crypt) hash format: cracked with John → `squidward`
+- [x] Extracted `archive.tar`: identified as a BorgBackup repository
 - [x] Installed `borgbackup`, listed repo with passphrase `squidward`
-- [x] Extracted `music_archive` — found `secret.txt` with `alex:S3cretP@s3`
+- [x] Extracted `music_archive`: found `secret.txt` with `alex:S3cretP@s3`
 - [x] SSH login as `alex`
 - [x] Retrieved user flag
 - [x] Identified `sudo /etc/mp3backups/backup.sh` NOPASSWD
@@ -57,11 +57,11 @@
 
 ## 🛠️ Tools Used
 
-- 🔎 RustScan + Nmap — port scanning and service detection
-- 🕷️ Feroxbuster — web directory enumeration
-- 🔓 John the Ripper — md5crypt hash cracking
-- 📦 BorgBackup — encrypted backup archive extraction
-- 🔐 SSH — authenticated user shell
+- 🔎 RustScan + Nmap: port scanning and service detection
+- 🕷️ Feroxbuster: web directory enumeration
+- 🔓 John the Ripper: md5crypt hash cracking
+- 📦 BorgBackup: encrypted backup archive extraction
+- 🔐 SSH: authenticated user shell
 
 ---
 
@@ -73,7 +73,7 @@ A publicly exposed Squid proxy config and password file handed over an md5crypt 
 
 ## 📖 Introduction
 
-Today's target is **Cyborg** — a box that tells its own story through a shoutbox on the admin page. Alex was "playing around with the squid proxy," decided to give up "like always," and left all the config files lying around. Publicly. On the web server. Including the password file. The backup archive he was so confident was safe contained his credentials in a plaintext note to himself. The sudo rule he probably thought was harmless accepted arbitrary command injection through a getopts flag nobody had thought to audit. Alex is a cautionary tale, and this writeup is a tribute to his contributions to our root shell.
+Today's target is **Cyborg**: a box that tells its own story through a shoutbox on the admin page. Alex was "playing around with the squid proxy," decided to give up "like always," and left all the config files lying around. Publicly. On the web server. Including the password file. The backup archive he was so confident was safe contained his credentials in a plaintext note to himself. The sudo rule he probably thought was harmless accepted arbitrary command injection through a getopts flag nobody had thought to audit. Alex is a cautionary tale, and this writeup is a tribute to his contributions to our root shell.
 
 ### Prerequisites
 
@@ -103,7 +103,7 @@ rustscan -a 10.48.163.91 -r 1-65535 --ulimit 5000 -- -Pn -sC -sV
 | 22/tcp | SSH | OpenSSH 7.2p2 Ubuntu 4ubuntu2.10 |
 | 80/tcp | HTTP | Apache httpd 2.4.18 (Ubuntu) |
 
-Standard two ports. Apache default page on the root — same signal as Wgel CTF, meaning the content is hiding elsewhere.
+Standard two ports. Apache default page on the root, same signal as Wgel CTF, meaning the content is hiding elsewhere.
 
 ### Web Directory Enumeration
 
@@ -129,7 +129,7 @@ feroxbuster -u http://10.48.163.91/ \
 
 Two immediately interesting trees: `/admin/` with a downloadable archive, and `/etc/squid/` with the proxy configuration and a password file. Both explored in parallel.
 
-### Admin Shoutbox — Usernames & Context
+### Admin Shoutbox: Usernames & Context
 
 `/admin/admin.html` hosts an internal shoutbox. Three usernames surface: **Josh**, **Adam**, and **Alex**. Alex's message is the operational gold:
 
@@ -154,7 +154,7 @@ acl auth_users proxy_auth REQUIRED
 http_access allow auth_users
 ```
 
-The proxy is configured to authenticate users against `passwd`. The hash format is `$apr1$` — Apache's variant of md5crypt, the same format used in `.htpasswd` files. John the Ripper handles it natively.
+The proxy is configured to authenticate users against `passwd`. The hash format is `$apr1$`, Apache's variant of md5crypt, the same format used in `.htpasswd` files. John the Ripper handles it natively.
 
 ---
 
@@ -162,9 +162,9 @@ The proxy is configured to authenticate users against `passwd`. The hash format 
 
 *(~10 mins into the box)*
 
-### Hash Cracking — John the Ripper
+### Hash Cracking: John the Ripper
 
-The hash needed to be wrapped in single quotes rather than double quotes to prevent bash from interpreting the `$` characters as variable expansions — the first attempt with double quotes loaded an empty hash and John reported nothing to crack.
+The hash needed to be wrapped in single quotes rather than double quotes to prevent bash from interpreting the `$` characters as variable expansions: the first attempt with double quotes loaded an empty hash and John reported nothing to crack.
 
 *Saving the hash correctly with single quotes:*
 
@@ -183,9 +183,9 @@ Passphrase: `squidward`. Appropriate, given the context.
 
 ### BorgBackup Archive Extraction
 
-The downloaded `archive.tar` is not a standard tar archive of files — attempting to unzip it fails and `tar -xvf` extracts a directory structure containing `config`, `data/`, `hints.5`, `index.5`, `README`, and `nonce`. These are the internal files of a **BorgBackup** repository.
+The downloaded `archive.tar` is not a standard tar archive of files: attempting to unzip it fails and `tar -xvf` extracts a directory structure containing `config`, `data/`, `hints.5`, `index.5`, `README`, and `nonce`. These are the internal files of a **BorgBackup** repository.
 
-**What is BorgBackup?** An encrypted, deduplicated backup tool. Repositories are opaque directory structures — the actual backed-up data is stored chunked and encrypted inside `data/`. To read the contents, you need the `borg` tool and the repository passphrase.
+**What is BorgBackup?** An encrypted, deduplicated backup tool. Repositories are opaque directory structures: the actual backed-up data is stored chunked and encrypted inside `data/`. To read the contents, you need the `borg` tool and the repository passphrase.
 
 *Installing BorgBackup and listing the repository contents:*
 
@@ -201,7 +201,7 @@ Enter passphrase for key /home/farhan/home/field/dev/final_archive:
 music_archive    Tue, 2020-12-29 19:00:38 [f789ddb6b0ec...]
 ```
 
-One archive named `music_archive` — exactly what Alex mentioned. The squid proxy passphrase doubles as the Borg repository passphrase. Alex reused it.
+One archive named `music_archive`, exactly what Alex mentioned. The squid proxy passphrase doubles as the Borg repository passphrase. Alex reused it.
 
 *Extracting the archive:*
 
@@ -238,7 +238,7 @@ Wow I'm awful at remembering Passwords so I've taken my Friends advice and notin
 alex:S3cretP@s3
 ```
 
-Alex wrote his SSH credentials in a plaintext note inside a backup archive. The backup was encrypted, sure — with a passphrase he reused from the publicly exposed proxy config. Full circle.
+Alex wrote his SSH credentials in a plaintext note inside a backup archive. The backup was encrypted, sure, with a passphrase he reused from the publicly exposed proxy config. Full circle.
 
 ### Credentials Found
 
@@ -271,7 +271,7 @@ flag{1_hop3_y0u_ke3p_th3_arch1v3s_saf3}
 
 *(~22 mins into the box)*
 
-### sudo backup.sh — Argument Injection
+### sudo backup.sh: Argument Injection
 
 *Checking sudo permissions:*
 
@@ -290,7 +290,7 @@ User alex may run the following commands on ubuntu:
 cat /etc/mp3backups/backup.sh
 ```
 
-The script is owned by `alex` and readable — the relevant section at the end:
+The script is owned by `alex` and readable: the relevant section at the end:
 
 ```bash
 while getopts c: flag
@@ -306,7 +306,7 @@ cmd=$($command)
 echo $cmd
 ```
 
-**What is happening here?** The script accepts a `-c` flag via `getopts` and stores whatever argument is passed into `$command`. At the end of the script, it evaluates `$command` directly in a subshell: `cmd=$($command)`. There is no sanitisation, no allowlist, no restriction on what `$command` can contain. Any string passed via `-c` is executed as a shell command — as root, because the entire script runs via `sudo`.
+**What is happening here?** The script accepts a `-c` flag via `getopts` and stores whatever argument is passed into `$command`. At the end of the script, it evaluates `$command` directly in a subshell: `cmd=$($command)`. There is no sanitisation, no allowlist, no restriction on what `$command` can contain. Any string passed via `-c` is executed as a shell command, as root, because the entire script runs via `sudo`.
 
 This is argument injection via an unvalidated `getopts` option becoming a shell evaluation.
 
@@ -346,7 +346,7 @@ The complete attack chain:
 
 ## 🐇 Rabbit Holes
 
-### Double-Quoted Hash — John Loads Nothing
+### Double-Quoted Hash: John Loads Nothing
 
 The first `john` attempt used double quotes around the hash string:
 
@@ -358,7 +358,7 @@ Bash expanded `$apr1`, `$BpZ`, and `$F0qqPwHSOG50URuOVQTTn` as empty variables, 
 
 ### `unzip` on a `.tar` File
 
-Muscle memory. `archive.tar` has a `.tar` extension and `unzip` refused it immediately with a "not a zipfile" error. `tar -xvf` was the correct command — but the extracted result wasn't a set of files, it was a BorgBackup repository, requiring a completely different tool to read.
+Muscle memory. `archive.tar` has a `.tar` extension and `unzip` refused it immediately with a "not a zipfile" error. `tar -xvf` was the correct command, but the extracted result wasn't a set of files, it was a BorgBackup repository, requiring a completely different tool to read.
 
 ---
 
@@ -378,21 +378,21 @@ Muscle memory. `archive.tar` has a `.tar` extension and `unzip` refused it immed
 | Squid proxy config and password file exposed in webroot | Critical | Never place service configuration files under a web-accessible directory; restrict `/etc/` paths entirely from web serving |
 | Weak proxy passphrase (`squidward`) in rockyou.txt | High | Use a long randomly generated passphrase for any authentication credential |
 | Passphrase reused across Squid proxy and BorgBackup repository | High | Never reuse credentials across services; use a password manager |
-| Plaintext credentials stored in a backup archive | High | Never store plaintext passwords anywhere — not in notes, not in backups; use a proper secrets manager |
-| `sudo backup.sh` with unsanitised `-c` argument injection | Critical | Validate and restrict all inputs to privileged scripts; if a script must accept arguments, use an allowlist of permitted values — never `eval` or subshell-execute unsanitised user input |
+| Plaintext credentials stored in a backup archive | High | Never store plaintext passwords anywhere: not in notes, not in backups; use a proper secrets manager |
+| `sudo backup.sh` with unsanitised `-c` argument injection | Critical | Validate and restrict all inputs to privileged scripts; if a script must accept arguments, use an allowlist of permitted values: never `eval` or subshell-execute unsanitised user input |
 | SUID bit stampable on `/bin/bash` | Critical | The `-c` injection fix above prevents this; additionally audit SUID binaries regularly and remove unnecessary ones |
 
 ---
 
 ## 💡 Key Takeaway
 
-> 💡 **Takeaway:** Credential reuse across services is a force multiplier for attackers — one cracked hash unlocked both the Squid proxy and the BorgBackup repository. Every service should have its own unique, randomly generated credential. When one leaks, the blast radius stays contained to that single service rather than cascading through the entire infrastructure.
+> 💡 **Takeaway:** Credential reuse across services is a force multiplier for attackers: one cracked hash unlocked both the Squid proxy and the BorgBackup repository. Every service should have its own unique, randomly generated credential. When one leaks, the blast radius stays contained to that single service rather than cascading through the entire infrastructure.
 
 ---
 
 ## 🔁 If I Did It Again
 
-Single-quote hash strings containing `$` before echoing them to a file — every time, without thinking. Also `file archive.tar` before trying to extract it, which would have immediately shown "POSIX tar archive" rather than triggering the muscle-memory `unzip` attempt.
+Single-quote hash strings containing `$` before echoing them to a file: every time, without thinking. Also `file archive.tar` before trying to extract it, which would have immediately shown "POSIX tar archive" rather than triggering the muscle-memory `unzip` attempt.
 
 ---
 

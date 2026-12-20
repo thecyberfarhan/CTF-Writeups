@@ -1,4 +1,4 @@
-# THM — Startup
+# THM: Startup
 
 ```
 ███████╗████████╗ █████╗ ██████╗ ████████╗██╗   ██╗██████╗ 
@@ -34,7 +34,7 @@
 
 ## Progress Checklist
 
-- [x] Port scan — anonymous-writable FTP (vsftpd 3.0.3), SSH, and an Apache "Maintenance" site
+- [x] Port scan: anonymous-writable FTP (vsftpd 3.0.3), SSH, and an Apache "Maintenance" site
 - [x] Logged in to FTP as `anonymous`, pulled `notice.txt` and `important.jpg` (an Among Us meme)
 - [x] Found the FTP share is served on the web at `/files/`, and its `ftp/` subfolder is world-writable
 - [x] Uploaded a PHP reverse shell over FTP and ran it from `/files/ftp/` → shell as `www-data`
@@ -195,7 +195,7 @@ THM{03ce3d619b80ccbfb3b7fc81e46c0e79}
 
 ## Escalation Path
 
-`sudo -l` is a dead end — `lennie may not run sudo`. So look at what `lennie` owns
+`sudo -l` is a dead end: `lennie may not run sudo`. So look at what `lennie` owns
 and what runs on a timer. In `~/scripts`:
 
 ```bash
@@ -212,7 +212,7 @@ lennie@startup:~/scripts$ ls -lah
 ```
 
 `planner.sh` is owned by root, and `startup_list.txt` keeps getting rewritten with a
-fresh timestamp — something runs this on a schedule as root. And `planner.sh` calls
+fresh timestamp: something runs this on a schedule as root. And `planner.sh` calls
 `/etc/print.sh`:
 
 ```bash
@@ -298,7 +298,7 @@ not from running it yourself. Patience, not force.
 Chained trust is the lesson: a writable FTP folder is minor, a readable capture is
 minor, a writable script is minor. The engagement value is spotting that each one
 feeds the next. Also, "something keeps rewriting this file on a timer" is one of the
-most reliable privesc tells on Linux — always check what owns the scheduled thing
+most reliable privesc tells on Linux: always check what owns the scheduled thing
 and what it executes.
 
 ## If I Did It Again

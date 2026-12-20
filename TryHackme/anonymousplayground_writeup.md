@@ -1,4 +1,4 @@
-# THM — Anonymous Playground
+# THM: Anonymous Playground
 
 ```
  █████╗ ███╗   ██╗ ██████╗ ███╗   ██╗██╗   ██╗███╗   ███╗ ██████╗ ██╗   ██╗███████╗
@@ -40,13 +40,13 @@
 
 ## Progress Checklist
 
-- [x] Port scan — 22 (SSH), 80 (HTTP)
+- [x] Port scan: 22 (SSH), 80 (HTTP)
 - [x] Found `operatives.php` and a page gated behind an `access` cookie
 - [x] Set `access=granted` → revealed a hidden directory `/zYdHuAKjP/`
 - [x] That page served an encoded string; decoded a custom pair-cipher to `MAGNA IS AN ELEPHANT`
 - [x] SSH in as `magna` with password `magnaisanelephant`
 - [x] Read the first flag (magna)
-- [x] Found a SUID-root binary `hacktheworld` using `gets()` — stack buffer overflow
+- [x] Found a SUID-root binary `hacktheworld` using `gets()`: stack buffer overflow
 - [x] Reversed it: a `call_bash` function does `setuid(1337)` + `system("/bin/sh")`
 - [x] Ret2win into `call_bash` (with a `ret` gadget for stack alignment) → shell as `spooky` (uid 1337)
 - [x] Read the second flag (spooky)
@@ -72,7 +72,7 @@
 
 ## TL;DR
 
-Anonymous Playground hides a directory (`/zYdHuAKjP/`) behind an `access=granted` cookie. That page shows an encoded string that decodes, via a custom "add the two letters of each pair" cipher, to `MAGNA IS AN ELEPHANT` — which is the SSH login `magna : magnaisanelephant`. In magna's home sits a SUID-root binary, `hacktheworld`, that reads input with `gets()`. It contains a convenient `call_bash` function that calls `setuid(1337)` then `system("/bin/sh")`, so a 72-byte overflow that returns into `call_bash` (preceded by a bare `ret` gadget to fix stack alignment) drops a shell as `spooky` (uid 1337). Finally, root runs a per-minute cron job `cd /home/spooky && tar -zcf /var/backups/spooky.tgz *` in a directory spooky can write to — a textbook tar wildcard injection with `--checkpoint-action` yields a SUID root shell.
+Anonymous Playground hides a directory (`/zYdHuAKjP/`) behind an `access=granted` cookie. That page shows an encoded string that decodes, via a custom "add the two letters of each pair" cipher, to `MAGNA IS AN ELEPHANT`, which is the SSH login `magna : magnaisanelephant`. In magna's home sits a SUID-root binary, `hacktheworld`, that reads input with `gets()`. It contains a convenient `call_bash` function that calls `setuid(1337)` then `system("/bin/sh")`, so a 72-byte overflow that returns into `call_bash` (preceded by a bare `ret` gadget to fix stack alignment) drops a shell as `spooky` (uid 1337). Finally, root runs a per-minute cron job `cd /home/spooky && tar -zcf /var/backups/spooky.tgz *` in a directory spooky can write to; a textbook tar wildcard injection with `--checkpoint-action` yields a SUID root shell.
 
 ---
 
@@ -120,7 +120,7 @@ Well done getting this far.  But can you go further? <br /><br />
 
 ### Breaking the cipher
 
-The string is made of alternating lowercase/uppercase letters in pairs. base64, ROT13 (`tr A-Za-z N-ZA-Mn-za-m`) and case-swap (`tr A-Za-z a-zA-Z`) all produced garbage. The structure — pairs like `hE`, `zA`, `dC` — was the clue. Mapping each letter to 1–26 and **adding the two letters of a pair** (mod 26, 1 = A) decodes it:
+The string is made of alternating lowercase/uppercase letters in pairs. base64, ROT13 (`tr A-Za-z N-ZA-Mn-za-m`) and case-swap (`tr A-Za-z a-zA-Z`) all produced garbage. The structure (pairs like `hE`, `zA`, `dC`) was the clue. Mapping each letter to 1–26 and **adding the two letters of a pair** (mod 26, 1 = A) decodes it:
 
 ```
 h+E = 8+5  = 13 → M
@@ -164,7 +164,7 @@ magna@...:~$ ls -la hacktheworld
 -rwsr-xr-x 1 root root 8528 Jul 10  2020 hacktheworld
 ```
 
-`-rwsr-xr-x root root` — SUID root. Anything it does with root privileges is worth attacking.
+`-rwsr-xr-x root root`: SUID root. Anything it does with root privileges is worth attacking.
 
 ### Reversing
 
@@ -269,11 +269,11 @@ Root.
 
 ## Rabbit Holes
 
-**base64 / ROT13 / case-swap on the cipher.** The encoded string *looks* like it could be base64 (mixed case, even length), and the pairs look like they might be a simple substitution. base64 produced binary garbage, ROT13 and case-swap produced more nonsense. The structure (letter *pairs*) was the real hint — the cipher combines two letters into one, it doesn't just remap single letters.
+**base64 / ROT13 / case-swap on the cipher.** The encoded string *looks* like it could be base64 (mixed case, even length), and the pairs look like they might be a simple substitution. base64 produced binary garbage, ROT13 and case-swap produced more nonsense. The structure (letter *pairs*) was the real hint: the cipher combines two letters into one, it doesn't just remap single letters.
 
 **`magna` / `elephant` as the SSH password.** The decode says "MAGNA IS AN ELEPHANT", and the obvious first guess is username `magna`, password `elephant`. That fails. The password is the *whole* phrase, lowercased and de-spaced: `magnaisanelephant`. The clue is the entire sentence, not the last word.
 
-**Returning straight into `call_bash`.** The first overflow jumped directly to `call_bash` and crashed in `do_system` with a SIGSEGV. It looks like the exploit is wrong, but the address and offset were fine — it's a 16-byte stack-alignment requirement in modern glibc's `system()`. A single `ret` gadget before the win function fixes it. Worth recognising the `do_system` crash signature so you don't waste time re-checking the offset.
+**Returning straight into `call_bash`.** The first overflow jumped directly to `call_bash` and crashed in `do_system` with a SIGSEGV. It looks like the exploit is wrong, but the address and offset were fine: it's a 16-byte stack-alignment requirement in modern glibc's `system()`. A single `ret` gadget before the win function fixes it. Worth recognising the `do_system` crash signature so you don't waste time re-checking the offset.
 
 **Feeding input without keeping stdin open.** Piping just the payload (`cat /tmp/p | ./hacktheworld`) spawns `/bin/sh` and then immediately hits EOF, so the shell exits before you can type. The fix is `(cat /tmp/p; cat) | ./hacktheworld` (or a `sleep`), which keeps stdin attached to the spawned shell.
 
@@ -291,11 +291,11 @@ Root.
 
 ## Mitigations
 
-**Cookie-based access control.** Gating content on a client-set cookie (`access=granted`) is no control at all — the client sets its own cookies. Access decisions must be made server-side against an authenticated session.
+**Cookie-based access control.** Gating content on a client-set cookie (`access=granted`) is no control at all: the client sets its own cookies. Access decisions must be made server-side against an authenticated session.
 
 **Security through obscurity.** The hidden directory name and the home-made cipher only slow an attacker down; they don't stop one. A random path and a custom encoding are not secrets once the response hands them to you.
 
-**`gets()` in a SUID binary.** `gets()` has no bounds checking and cannot be used safely — it's been removed from the C standard. The binary should use `fgets()` with a length, be compiled with a stack canary and non-executable stack (it was, but the win function made that irrelevant), and above all should not ship with a `call_bash`/`setuid(1337)+system` function. SUID binaries should be minimal and audited.
+**`gets()` in a SUID binary.** `gets()` has no bounds checking and cannot be used safely; it's been removed from the C standard. The binary should use `fgets()` with a length, be compiled with a stack canary and non-executable stack (it was, but the win function made that irrelevant), and above all should not ship with a `call_bash`/`setuid(1337)+system` function. SUID binaries should be minimal and audited.
 
 **tar wildcard in a root cron job.** `tar ... *` run as root in a user-writable directory is a well-known injection. Never use shell globs in privileged scripts: pin an explicit file list, `cd` into a directory the target user cannot write, or use `tar`'s `--` and absolute paths. Better, run the backup from a directory users can't drop files into.
 
@@ -303,7 +303,7 @@ Root.
 
 ## Key Takeaway
 
-Each stage rewards recognising a *pattern* rather than brute force. The cipher's pairs of letters said "two things combine into one" — once you try adding the pair, it falls out immediately. The SUID binary's `gets()` + an unused `call_bash` function is the textbook ret2win setup, and the `do_system` SIGSEGV is the tell-tale sign of a stack-alignment problem that one `ret` gadget fixes. And `tar ... *` in a root cron is one of the most reliable Linux escalations there is — whenever a privileged job uses a wildcard in a directory you can write to, reach for `--checkpoint-action`.
+Each stage rewards recognising a *pattern* rather than brute force. The cipher's pairs of letters said "two things combine into one", once you try adding the pair, it falls out immediately. The SUID binary's `gets()` + an unused `call_bash` function is the textbook ret2win setup, and the `do_system` SIGSEGV is the tell-tale sign of a stack-alignment problem that one `ret` gadget fixes. And `tar ... *` in a root cron is one of the most reliable Linux escalations there is: whenever a privileged job uses a wildcard in a directory you can write to, reach for `--checkpoint-action`.
 
 The meta-lesson: when a decoded hint gives you a sentence, try the whole sentence as the credential, not just the word that looks like a password.
 
@@ -311,9 +311,9 @@ The meta-lesson: when a decoded hint gives you a sentence, try the whole sentenc
 
 ## If I Did It Again
 
-On the cipher, I'd look at the pair structure first instead of reflexively trying base64/ROT13 — the alternating-case pairs are the entire clue, and "combine each pair" is the obvious next hypothesis.
+On the cipher, I'd look at the pair structure first instead of reflexively trying base64/ROT13: the alternating-case pairs are the entire clue, and "combine each pair" is the obvious next hypothesis.
 
-On the binary, I'd add a `ret` gadget to the ret2win chain from the start. On modern glibc, a `system()`-based win function crashing in `do_system` is almost always the movaps alignment issue, not a wrong offset — recognising that would have saved the detour through gdb.
+On the binary, I'd add a `ret` gadget to the ret2win chain from the start. On modern glibc, a `system()`-based win function crashing in `do_system` is almost always the movaps alignment issue, not a wrong offset: recognising that would have saved the detour through gdb.
 
 On the cron, `grep -ri tar /etc/cron*` immediately after getting the spooky shell pointed straight at the wildcard job; I'd run the scheduled-task checks before anything else once I had a foothold as the user the cron operates on.
 

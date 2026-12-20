@@ -1,4 +1,4 @@
-# THM — UltraTech
+# THM: UltraTech
 
 ```
 ██╗   ██╗██╗  ████████╗██████╗  █████╗ ████████╗███████╗ ██████╗██╗  ██╗
@@ -34,7 +34,7 @@
 
 ## Progress Checklist
 
-- [x] Port scan — 21 (FTP), 22 (SSH), 8081 (Node.js Express API), 31331 (Apache)
+- [x] Port scan: 21 (FTP), 22 (SSH), 8081 (Node.js Express API), 31331 (Apache)
 - [x] Identified the real website on 31331 and an API (`UltraTech API v0.1.3`) on 8081
 - [x] Read `/js/api.js` on the website, which revealed the API's `/ping` route
 - [x] Found the API exposes two routes: `/auth` and `/ping`
@@ -95,7 +95,7 @@ Four open ports:
 
 Two web servers on non-standard ports, plus FTP and SSH. The Express app on 8081 responded with CORS wide open (`Access-Control-Allow-Origin: *`) and supported a long list of methods.
 
-### Web — Port 8081 (the API)
+### Web: Port 8081 (the API)
 
 The root of the API named itself:
 
@@ -108,7 +108,7 @@ curl -s http://10.48.174.133:8081/auth
 
 So there's at least an `/auth` route, and it wants credentials I don't have yet.
 
-### Web — Port 31331 (the website)
+### Web: Port 31331 (the website)
 
 Port 31331 is the actual UltraTech marketing site ("BigData, AI and Blockchain experts"). Content discovery:
 
@@ -183,7 +183,7 @@ drwxr-xr-x  4 ubuntu ubuntu 4096 Oct 26  2025 ubuntu
 drwxr-xr-x  5 www    www    4096 Mar 22  2019 www
 ```
 
-`r00t` is a real user with a home directory and, from `/etc/passwd`, a `/bin/bash` shell — a likely SSH target if I can find a password.
+`r00t` is a real user with a home directory and, from `/etc/passwd`, a `/bin/bash` shell, a likely SSH target if I can find a password.
 
 Hunting for a database:
 
@@ -236,13 +236,13 @@ r00t@ip-10-48-174-133:~$ id
 uid=1001(r00t) gid=1001(r00t) groups=1001(r00t),116(docker)
 ```
 
-A real interactive shell as `r00t` — and the `id` output is the whole ballgame: **`groups=...,116(docker)`**.
+A real interactive shell as `r00t`, and the `id` output is the whole ballgame: **`groups=...,116(docker)`**.
 
 ---
 
 ## Escalation Path
 
-`r00t` is a member of the `docker` group. The Docker daemon runs as root, and any member of the `docker` group can tell it to start a container. If you start a container with the host's root filesystem mounted inside it, you are root on that filesystem — no exploit, no password, just the daemon doing exactly what it's designed to do.
+`r00t` is a member of the `docker` group. The Docker daemon runs as root, and any member of the `docker` group can tell it to start a container. If you start a container with the host's root filesystem mounted inside it, you are root on that filesystem: no exploit, no password, just the daemon doing exactly what it's designed to do.
 
 ```bash
 docker images
@@ -279,13 +279,13 @@ With root's key, or just by reading files straight off `/mnt`, every flag and an
 
 ## Rabbit Holes
 
-**The `/auth` route.** Early on, `/auth` looked like the intended way in, and I spent a little time poking at it with test credentials and both GET and POST. It only returns "Invalid credentials" or a framework 404 for POST. `/auth` is not the foothold — it's there to make you think the API is credential-gated. The way in is the *other* route, `/ping`, which the website's own JavaScript hands you.
+**The `/auth` route.** Early on, `/auth` looked like the intended way in, and I spent a little time poking at it with test credentials and both GET and POST. It only returns "Invalid credentials" or a framework 404 for POST. `/auth` is not the foothold: it's there to make you think the API is credential-gated. The way in is the *other* route, `/ping`, which the website's own JavaScript hands you.
 
 **Feroxbuster on port 8081.** Directory brute-forcing the API found only `/` and `/auth` (and case variants). The API has no hidden directories worth chasing; its routes are defined in the client-side JS, not discoverable by path brute force. Reading `api.js` was worth more than the scan.
 
-**Semicolon injection.** My first injection attempt used `;id`, which came back as `ping: 127.0.0.1id: Name or service not known` — the semicolon was swallowed into the ping argument. The newline (`%0a`) is what actually breaks the command apart. When one separator fails, try the others before concluding the input is sanitised.
+**Semicolon injection.** My first injection attempt used `;id`, which came back as `ping: 127.0.0.1id: Name or service not known`: the semicolon was swallowed into the ping argument. The newline (`%0a`) is what actually breaks the command apart. When one separator fails, try the others before concluding the input is sanitised.
 
-**hashcat with no GPU.** I reached for `hashcat -m 0` first and it bailed with `No OpenCL / CUDA platform found` — this VM has no GPU runtime. John cracked the same MD5 on CPU in under a second. For a single fast-hash, John on CPU is the quicker path anyway.
+**hashcat with no GPU.** I reached for `hashcat -m 0` first and it bailed with `No OpenCL / CUDA platform found`: this VM has no GPU runtime. John cracked the same MD5 on CPU in under a second. For a single fast-hash, John on CPU is the quicker path anyway.
 
 ---
 
@@ -313,7 +313,7 @@ UltraTech is a question-based room rather than a `user.txt` / `root.txt` box. Th
 
 **Secrets reachable from the web user.** The SQLite database of credentials sat in the API's own directory, readable by the `www` service account. Even without the injection, any file-read bug would have leaked it. Credentials should be hashed with a slow, salted algorithm (bcrypt/argon2, not bare MD5) and the datastore should not be world- or service-readable from the web root.
 
-**`docker` group membership.** Putting `r00t` in the `docker` group granted implicit root. Membership in `docker` should be treated as equivalent to `sudo` with no password — only truly privileged admins belong there. Where containers must be managed by less-trusted users, use rootless Docker or a brokered API that constrains what can be mounted.
+**`docker` group membership.** Putting `r00t` in the `docker` group granted implicit root. Membership in `docker` should be treated as equivalent to `sudo` with no password: only truly privileged admins belong there. Where containers must be managed by less-trusted users, use rootless Docker or a brokered API that constrains what can be mounted.
 
 **MD5 for passwords.** Both stored hashes were unsalted MD5, which fall to a wordlist instantly. Password verification should use bcrypt or argon2id.
 
@@ -321,17 +321,17 @@ UltraTech is a question-based room rather than a `user.txt` / `root.txt` box. Th
 
 ## Key Takeaway
 
-The foothold here is a reading-comprehension exercise, not a scanning one. The API on 8081 looks locked behind `/auth`, and no amount of directory brute-forcing reveals the way in. The website's own `api.js` is what names the `/ping` route and shows it takes an `ip` parameter — client-side JavaScript is part of the attack surface, and reading it beats fuzzing. Once you have a parameter that is clearly fed to a shell utility, the only question is which separator the filter forgot.
+The foothold here is a reading-comprehension exercise, not a scanning one. The API on 8081 looks locked behind `/auth`, and no amount of directory brute-forcing reveals the way in. The website's own `api.js` is what names the `/ping` route and shows it takes an `ip` parameter: client-side JavaScript is part of the attack surface, and reading it beats fuzzing. Once you have a parameter that is clearly fed to a shell utility, the only question is which separator the filter forgot.
 
-The escalation is the lesson worth memorising cold: **a user in the `docker` group is root.** `docker run -v /:/mnt` mounts the host's entire filesystem into a container you control as root, and nothing stops you reading or writing any file. It's not a vulnerability in Docker — it's the documented trust model — which is exactly why group membership has to be guarded like a root password.
+The escalation is the lesson worth memorising cold: **a user in the `docker` group is root.** `docker run -v /:/mnt` mounts the host's entire filesystem into a container you control as root, and nothing stops you reading or writing any file. It's not a vulnerability in Docker, it's the documented trust model, which is exactly why group membership has to be guarded like a root password.
 
 ---
 
 ## If I Did It Again
 
-Read `api.js` before running feroxbuster, not after. The single most useful artifact on the box is that file, and it's linked from the site's own pages — the directory scan was wasted motion once the JS pointed straight at `/ping`.
+Read `api.js` before running feroxbuster, not after. The single most useful artifact on the box is that file, and it's linked from the site's own pages: the directory scan was wasted motion once the JS pointed straight at `/ping`.
 
-On getting any shell as a service user, run `id` first. Here `groups=...,116(docker)` would have told me the escalation path before I'd even looked at the database — I could have planned the whole second half from the first `id` through the injection.
+On getting any shell as a service user, run `id` first. Here `groups=...,116(docker)` would have told me the escalation path before I'd even looked at the database: I could have planned the whole second half from the first `id` through the injection.
 
 Skip `hashcat` on a GPU-less VM and go straight to `john` for a single fast hash. I lost a few seconds to the OpenCL error for no reason.
 

@@ -1,4 +1,4 @@
-# THM — Different CTF
+# THM: Different CTF
 
 ```
 ██████╗ ██╗███████╗███████╗███████╗██████╗ ███████╗███╗   ██╗████████╗     ██████╗████████╗███████╗
@@ -34,11 +34,11 @@
 
 ## Progress Checklist
 
-- [x] Port scan — FTP and a WordPress site on Apache (`adana.thm`)
+- [x] Port scan: FTP and a WordPress site on Apache (`adana.thm`)
 - [x] Directory brute force found `/announcements/` with a large `wordlist.txt` and an image, `austrailian-bulldog-ant.jpg`
 - [x] `stegseek` cracked the image's steg passphrase using that same wordlist, extracting base64-encoded FTP credentials
 - [x] Logged into FTP; the FTP root is a shared tree with the web root
-- [x] Default phpMyAdmin credentials exposed two databases — the main site's and a subdomain's
+- [x] Default phpMyAdmin credentials exposed two databases: the main site's and a subdomain's
 - [x] After several blocked RCE routes (unwritable theme files, no outbound internet, `secure_file_priv`), pivoted into the subdomain's database, reset its admin password, and found the previously-uploaded reverse shell was reachable there
 - [x] Reverse shell as `www-data`; read **Flag 1** from an obfuscated filename in the web root
 - [x] Reused the same wordlist (prefixed with a discovered FTP-password pattern) with `sucrack` to brute-force the local `su` password for `hakanbey`; read **Flag 2 (user)**
@@ -69,7 +69,7 @@ A directory brute force turns up a wordlist and a steganography image; cracking 
 
 ## Introduction
 
-This box doesn't hinge on one exploit — it's a scavenger hunt where almost every "obvious" path to code execution is deliberately closed off, and the real one requires noticing that two WordPress sites sharing one filesystem means a shell uploaded for one can execute through the other. The second half swaps web exploitation for pure forensics: a reverse-engineering puzzle and a literal "read the hex dump" step stand between user and root, with no new network-facing vulnerability at all.
+This box doesn't hinge on one exploit: it's a scavenger hunt where almost every "obvious" path to code execution is deliberately closed off, and the real one requires noticing that two WordPress sites sharing one filesystem means a shell uploaded for one can execute through the other. The second half swaps web exploitation for pure forensics: a reverse-engineering puzzle and a literal "read the hex dump" step stand between user and root, with no new network-facing vulnerability at all.
 
 ## Recon
 
@@ -128,8 +128,8 @@ FTP logs in cleanly, and its root turns out to be the same tree WordPress serves
 
 Every obvious route to RCE from here is blocked, in order:
 
-- **WordPress Theme Editor** (after finding default phpMyAdmin creds `phpmyadmin:12345` and resetting a WP user's hash via SQL to log in): editing `404.php` to a PHP one-liner fails — "You need to make this file writable."
-- **Plugin upload**: fails with a WordPress.org connection error — the box has no outbound internet.
+- **WordPress Theme Editor** (after finding default phpMyAdmin creds `phpmyadmin:12345` and resetting a WP user's hash via SQL to log in): editing `404.php` to a PHP one-liner fails: "You need to make this file writable."
+- **Plugin upload**: fails with a WordPress.org connection error: the box has no outbound internet.
 - **SQL `INTO OUTFILE`**: blocked by `secure_file_priv`; writing to the one directory it does allow (`/var/lib/mysql-files/`) succeeds, but phpMyAdmin's LFI (CVE-2018-12613) only redirects to the homepage instead of including it.
 - **Re-uploading a PHP reverse shell via FTP** into `/wp-content/themes/twentynineteen/`: still 404s on the main site.
 
@@ -151,9 +151,9 @@ THM{343a7e2064a1d992c01ee201c346edff}
 
 ## Escalation Path
 
-`ls -la /usr/bin/find` shows it's group-owned by `hakanbey` — not directly exploitable as `www-data`, but a clear naming hint (the FTP user was `hakanftp`, the WordPress admin was `hakanbey01`, this binary belongs to `hakanbey`): the next target account.
+`ls -la /usr/bin/find` shows it's group-owned by `hakanbey`; not directly exploitable as `www-data`, but a clear naming hint (the FTP user was `hakanftp`, the WordPress admin was `hakanbey01`, this binary belongs to `hakanbey`): the next target account.
 
-The FTP password followed a pattern — `123adanacrack%` — so the same site wordlist, prefixed the same way, becomes a password list for the local system account:
+The FTP password followed a pattern: `123adanacrack%`, so the same site wordlist, prefixed the same way, becomes a password list for the local system account:
 
 ```bash
 sed 's/^/123adana/' wordlist.txt > adana_wordlist.txt
@@ -197,7 +197,7 @@ strcat("warzoneinada", "na")= "warzoneinadana"
 strcmp("AA", "warzoneinadana") = -54
 ```
 
-The binary builds its expected password from hardcoded string fragments in memory — `ltrace` shows it plainly: `warzoneinadana`. Supplying it:
+The binary builds its expected password from hardcoded string fragments in memory; `ltrace` shows it plainly: `warzoneinadana`. Supplying it:
 
 ```bash
 hakanbey@ubuntu:~$ /usr/bin/binary
@@ -236,10 +236,10 @@ THM{c5a9d3e4147a13cbd1ca24b014466a6c}
 
 ## Rabbit Holes
 
-- **The Theme Editor, plugin upload and `INTO OUTFILE` routes** all looked like the intended foothold and all dead-ended for a different reason each (unwritable file, no internet, `secure_file_priv`) — the actual fix was realizing there were two sites sharing one filesystem, not finding a fourth technique.
+- **The Theme Editor, plugin upload and `INTO OUTFILE` routes** all looked like the intended foothold and all dead-ended for a different reason each (unwritable file, no internet, `secure_file_priv`); the actual fix was realizing there were two sites sharing one filesystem, not finding a fourth technique.
 - **A double base64 mistake**: piping the extracted steg output through `base64` (encoding again) instead of `base64 -d` (decoding) produced garbage before the correct decode was run.
 - **`/usr/bin/find`'s `hakanbey` group ownership** looked like a GTFOBins privesc vector at first glance; it isn't executable by `www-data` at all and was only ever a naming hint toward the next account.
-- **Running the SUID `/usr/bin/binary` with a wrong guess** kills the current pts session outright (`pkill -9 -t pts/0`) — tracing it with `ltrace` first avoids repeatedly losing the shell.
+- **Running the SUID `/usr/bin/binary` with a wrong guess** kills the current pts session outright (`pkill -9 -t pts/0`); tracing it with `ltrace` first avoids repeatedly losing the shell.
 - **`strings`/`stegseek` on `root.jpg`** found nothing; the password wasn't hidden with steganography at all, just sitting as literal bytes, which only `hexdump` reveals.
 
 ## Flag
@@ -254,13 +254,13 @@ THM{c5a9d3e4147a13cbd1ca24b014466a6c}
 
 - **Secrets hidden in images reachable over HTTP:** steganography is not access control. Anything in a public web directory should be assumed found.
 - **Default phpMyAdmin / database credentials:** `phpmyadmin:12345` on a production-facing panel is a direct path to every database it manages, including authentication tables.
-- **Multiple sites sharing one filesystem:** a shell uploaded for one virtual host being reachable from another is a hosting misconfiguration, not a WordPress bug — each site should be isolated to its own webroot and its own filesystem permissions.
+- **Multiple sites sharing one filesystem:** a shell uploaded for one virtual host being reachable from another is a hosting misconfiguration, not a WordPress bug: each site should be isolated to its own webroot and its own filesystem permissions.
 - **Predictable password patterns across accounts:** reusing a prefix (`123adana...`) across the FTP account and a system account turns cracking one password into a wordlist for the next.
-- **A SUID binary with a hardcoded "secret" password:** any password baked into a binary is recoverable with `ltrace`/`strace`/`strings` — SUID tooling must never gate a privileged action behind an embedded static secret.
+- **A SUID binary with a hardcoded "secret" password:** any password baked into a binary is recoverable with `ltrace`/`strace`/`strings`; SUID tooling must never gate a privileged action behind an embedded static secret.
 
 ## Key Takeaway
 
-The biggest lesson is procedural, not technical: when every "standard" web RCE route is blocked, the fix is to question the model of the target, not to try a fifth variation of the same technique. Realizing there were two co-hosted sites sharing a filesystem is what actually unlocked the box, not a cleverer shell upload. On the privesc side: never trust a SUID binary's secrecy — if it has a hardcoded check, a trace will show it.
+The biggest lesson is procedural, not technical: when every "standard" web RCE route is blocked, the fix is to question the model of the target, not to try a fifth variation of the same technique. Realizing there were two co-hosted sites sharing a filesystem is what actually unlocked the box, not a cleverer shell upload. On the privesc side: never trust a SUID binary's secrecy: if it has a hardcoded check, a trace will show it.
 
 ## If I Did It Again
 

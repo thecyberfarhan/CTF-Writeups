@@ -36,7 +36,7 @@
 
 ## Progress Checklist
 
-- [x] Port scan — SSH (22), HTTP (80), HTTPS (443)
+- [x] Port scan: SSH (22), HTTP (80), HTTPS (443)
 - [x] `robots.txt` → key 1 of 3 + `fsocity.dic` wordlist
 - [x] Deduplicated `fsocity.dic` (858,160 → 11,451 words)
 - [x] Hydra username enumeration → `elliot`
@@ -46,38 +46,38 @@
 - [x] Found `password.raw-md5` for `robot` in `/home/robot/`
 - [x] John the Ripper (Raw-MD5 format) → `abcdefghijklmnopqrstuvwxyz`
 - [x] `su robot` → key 2 of 3
-- [x] SUID nmap (v3.81) found — `--interactive` mode
+- [x] SUID nmap (v3.81) found: `--interactive` mode
 - [x] `nmap> !sh` → root shell → key 3 of 3
 
 ---
 
 ## 🛠️ Tools Used
 
-- 🔎 RustScan + Nmap — port scanning and service detection
-- 🕷️ Feroxbuster — web directory enumeration
-- 🐉 Hydra — two-stage WordPress credential brute force
-- 🔓 John the Ripper — MD5 hash cracking (Raw-MD5 format)
-- 🌐 WordPress Theme Editor — reverse shell injection
-- 🗺️ nmap `--interactive` — SUID GTFOBins shell escape
+- 🔎 RustScan + Nmap: port scanning and service detection
+- 🕷️ Feroxbuster: web directory enumeration
+- 🐉 Hydra: two-stage WordPress credential brute force
+- 🔓 John the Ripper: MD5 hash cracking (Raw-MD5 format)
+- 🌐 WordPress Theme Editor: reverse shell injection
+- 🗺️ nmap `--interactive`: SUID GTFOBins shell escape
 
 ---
 
 ## ⚡ TL;DR
 
-`robots.txt` leaked both key 1 and a custom wordlist. Deduplication shrunk the wordlist from 858K to 11K words before running Hydra in two passes — first for the username (`elliot`), then the password (`ER28-0652`). WordPress theme editor replaced `archive.php` with a bash reverse shell. As `daemon`, a raw MD5 hash in robot's home cracked to the alphabet. As `robot`, SUID nmap v3.81's interactive mode spawned root via `!sh`.
+`robots.txt` leaked both key 1 and a custom wordlist. Deduplication shrunk the wordlist from 858K to 11K words before running Hydra in two passes: first for the username (`elliot`), then the password (`ER28-0652`). WordPress theme editor replaced `archive.php` with a bash reverse shell. As `daemon`, a raw MD5 hash in robot's home cracked to the alphabet. As `robot`, SUID nmap v3.81's interactive mode spawned root via `!sh`.
 
 ---
 
 ## 📖 Introduction
 
-Today's target is **Mr Robot CTF** — a box themed around the TV show of the same name, where everything from the wordlist filename to the username is a reference to the series. It earns its medium difficulty honestly: the username isn't guessable without the custom wordlist, the wordlist is enormous without deduplication, and the route to the shell via the WordPress theme editor requires some persistence when the obvious Metasploit path stumbles. The escalation chain is short but elegant — a two-step hop through `robot` and straight to root via one of the most classic GTFOBins entries that exists: SUID nmap's `--interactive` mode, a feature removed from nmap years ago but preserved here as a deliberate challenge artefact.
+Today's target is **Mr Robot CTF**: a box themed around the TV show of the same name, where everything from the wordlist filename to the username is a reference to the series. It earns its medium difficulty honestly: the username isn't guessable without the custom wordlist, the wordlist is enormous without deduplication, and the route to the shell via the WordPress theme editor requires some persistence when the obvious Metasploit path stumbles. The escalation chain is short but elegant: a two-step hop through `robot` and straight to root via one of the most classic GTFOBins entries that exists: SUID nmap's `--interactive` mode, a feature removed from nmap years ago but preserved here as a deliberate challenge artefact.
 
 ### Prerequisites
 
 Readers are assumed to know:
 
 - How to deduplicate a wordlist with `sort` and `uniq`
-- How to run Hydra in two separate passes — one for usernames, one for passwords
+- How to run Hydra in two separate passes: one for usernames, one for passwords
 - How WordPress theme file editing gives code execution
 - What SUID nmap interactive mode is and why `!sh` from it spawns a root shell
 
@@ -99,7 +99,7 @@ rustscan -a 10.48.166.199 -r 1-65535 --ulimit 5000 -- -Pn -sC -sV
 | 80/tcp | HTTP | Apache (WordPress) |
 | 443/tcp | HTTPS | Apache (self-signed cert: `www.example.com`) |
 
-Both ports 80 and 443 serve WordPress. The SSL cert is a generic placeholder — nothing to extract from it.
+Both ports 80 and 443 serve WordPress. The SSL cert is a generic placeholder, nothing to extract from it.
 
 ### Web Enumeration
 
@@ -117,18 +117,18 @@ fsocity.dic
 key-1-of-3.txt
 ```
 
-Both files are listed without `Disallow` — they're explicitly announced rather than hidden. `key-1-of-3.txt` is the first flag. `fsocity.dic` is a 6.9MB custom wordlist.
+Both files are listed without `Disallow`, they're explicitly announced rather than hidden. `key-1-of-3.txt` is the first flag. `fsocity.dic` is a 6.9MB custom wordlist.
 
 ### Wordlist Deduplication
 
-*`fsocity.dic` downloaded — checking word count:*
+*`fsocity.dic` downloaded: checking word count:*
 
 ```bash
 wc -w fsocity.dic
 # 858160
 ```
 
-858,160 words — most of them duplicates. Running Hydra against this raw would take hours unnecessarily.
+858,160 words, most of them duplicates. Running Hydra against this raw would take hours unnecessarily.
 
 *Sorting and deduplicating:*
 
@@ -139,7 +139,7 @@ wc -w fs-list
 # 11451
 ```
 
-Down to 11,451 words — a 98.7% reduction. Hydra will now finish in minutes rather than hours.
+Down to 11,451 words, a 98.7% reduction. Hydra will now finish in minutes rather than hours.
 
 ---
 
@@ -149,9 +149,9 @@ Down to 11,451 words — a 98.7% reduction. Hydra will now finish in minutes rat
 
 ### Two-Stage WordPress Brute Force
 
-WordPress login error messages distinguish between "invalid username" and "wrong password for this username" — a classic username enumeration vector. This lets us run Hydra in two separate, faster passes rather than a full credential matrix.
+WordPress login error messages distinguish between "invalid username" and "wrong password for this username", a classic username enumeration vector. This lets us run Hydra in two separate, faster passes rather than a full credential matrix.
 
-**Pass 1 — Username enumeration** (failure string: "Invalid username"):
+**Pass 1: Username enumeration** (failure string: "Invalid username"):
 
 ```bash
 hydra -L fs-list -p test 10.48.166.199 \
@@ -165,9 +165,9 @@ hydra -L fs-list -p test 10.48.166.199 \
 [80][http-post-form] host: 10.48.166.199   login: ELLIOT   password: test
 ```
 
-Username: `elliot` (all three case variants confirmed — WordPress login is case-insensitive for usernames).
+Username: `elliot` (all three case variants confirmed: WordPress login is case-insensitive for usernames).
 
-**Pass 2 — Password brute force** (failure string: "The password you entered for the username"):
+**Pass 2: Password brute force** (failure string: "The password you entered for the username"):
 
 ```bash
 hydra -l elliot -P fs-list 10.48.166.199 \
@@ -179,11 +179,11 @@ hydra -l elliot -P fs-list 10.48.166.199 \
 [80][http-post-form] host: 10.48.166.199   login: elliot   password: ER28-0652
 ```
 
-Password: `ER28-0652` — a reference to Elliot Alderson's employee ID from the show.
+Password: `ER28-0652`, a reference to Elliot Alderson's employee ID from the show.
 
-### WordPress Theme Editor — Reverse Shell
+### WordPress Theme Editor: Reverse Shell
 
-Logged in to the WordPress admin panel. The Theme Editor (`Appearance → Editor`) allows direct PHP file editing. The target: `archive.php` in the Twenty Fifteen theme — a file that won't break site functionality if overwritten.
+Logged in to the WordPress admin panel. The Theme Editor (`Appearance → Editor`) allows direct PHP file editing. The target: `archive.php` in the Twenty Fifteen theme: a file that won't break site functionality if overwritten.
 
 *Replacing `archive.php` entirely with a bash reverse shell:*
 
@@ -239,7 +239,7 @@ cat /home/robot/password.raw-md5
 
 A raw MD5 hash for `robot`. The filename helpfully tells you the format.
 
-### Hash Cracking — John (Raw-MD5)
+### Hash Cracking: John (Raw-MD5)
 
 John's auto-detection misidentified the format as LM (a Windows hash type) and cracked nothing. Specifying the format explicitly:
 
@@ -268,7 +268,7 @@ robot@ip-10-48-166-199:~$ cat key-2-of-3.txt
 
 *(~40 mins into the box)*
 
-### SUID nmap — Interactive Mode GTFOBins
+### SUID nmap: Interactive Mode GTFOBins
 
 *Finding SUID binaries:*
 
@@ -282,7 +282,7 @@ The standout entry:
 /usr/local/bin/nmap
 ```
 
-**Why is SUID nmap dangerous?** nmap v3.81 (an extremely old version from ~2005) included an `--interactive` mode that dropped users into a nmap shell. From that shell, `!command` executed arbitrary OS commands — and since nmap ran as root via SUID, those commands ran as root too. This feature was removed from nmap long before most modern systems shipped, but this box preserves it deliberately as the intended escalation path.
+**Why is SUID nmap dangerous?** nmap v3.81 (an extremely old version from ~2005) included an `--interactive` mode that dropped users into a nmap shell. From that shell, `!command` executed arbitrary OS commands, and since nmap ran as root via SUID, those commands ran as root too. This feature was removed from nmap long before most modern systems shipped, but this box preserves it deliberately as the intended escalation path.
 
 ```bash
 /usr/local/bin/nmap --interactive
@@ -319,19 +319,19 @@ The complete attack chain:
 
 ### WordPress Metasploit `wp_crop_rce` Failure
 
-WPScan flagged CVE-2019-8942 (crop-image RCE) — the same exploit that worked on the Blog box — and Metasploit's `wp_crop_rce` module was tried first. It failed to produce a session repeatedly without a clear error. *The exact reason was unclear — possibly a WordPress configuration difference or the Bitnami installation layout affecting the image upload path.* The theme editor manual approach worked cleanly where Metasploit didn't.
+WPScan flagged CVE-2019-8942 (crop-image RCE), the same exploit that worked on the Blog box, and Metasploit's `wp_crop_rce` module was tried first. It failed to produce a session repeatedly without a clear error. *The exact reason was unclear: possibly a WordPress configuration difference or the Bitnami installation layout affecting the image upload path.* The theme editor manual approach worked cleanly where Metasploit didn't.
 
 ### Manual Theme Editor Shell (First Attempt)
 
-Before landing on the `archive.php` approach, the standard `functions.php` and `header.php` theme files were tried first. Multiple attempts failed — *likely because the theme was actively serving requests and PHP syntax errors in core template files caused 500 responses before the shell could fire.* Switching to `archive.php` (a less critical template only loaded on archive pages) and using a clean one-liner rather than the full PentestMonkey shell resolved it.
+Before landing on the `archive.php` approach, the standard `functions.php` and `header.php` theme files were tried first. Multiple attempts failed: *likely because the theme was actively serving requests and PHP syntax errors in core template files caused 500 responses before the shell could fire.* Switching to `archive.php` (a less critical template only loaded on archive pages) and using a clean one-liner rather than the full PentestMonkey shell resolved it.
 
 ### John's Auto-Detection (LM Format)
 
-Running `john` on the raw MD5 hash without specifying a format caused it to detect the hash as LM (Windows LAN Manager) and run the wrong algorithm — producing zero results. Always specify `--format=Raw-MD5` for plain MD5 hashes in the format `hash` or `username:hash`. The filename `password.raw-md5` was a direct hint about the format that went unread for longer than it should have.
+Running `john` on the raw MD5 hash without specifying a format caused it to detect the hash as LM (Windows LAN Manager) and run the wrong algorithm, producing zero results. Always specify `--format=Raw-MD5` for plain MD5 hashes in the format `hash` or `username:hash`. The filename `password.raw-md5` was a direct hint about the format that went unread for longer than it should have.
 
 ### `!/bin/sh` vs `!sh` in nmap Interactive
 
-The first attempt typed `!/bin/sh` inside nmap's interactive mode and received "not found." The correct syntax drops the leading `/` — `!sh` works because `sh` is in the system PATH, while `!/bin/sh` is treated as the entire command literal including the exclamation mark prefix. A minor but memorable distinction.
+The first attempt typed `!/bin/sh` inside nmap's interactive mode and received "not found." The correct syntax drops the leading `/`: `!sh` works because `sh` is in the system PATH, while `!/bin/sh` is treated as the entire command literal including the exclamation mark prefix. A minor but memorable distinction.
 
 ---
 
@@ -349,25 +349,25 @@ The first attempt typed `!/bin/sh` inside nmap's interactive mode and received "
 
 | Vulnerability | Severity | Mitigation |
 | --- | --- | --- |
-| `robots.txt` listing sensitive files | High | `robots.txt` is public — never list sensitive paths; use proper access controls instead of obscurity |
+| `robots.txt` listing sensitive files | High | `robots.txt` is public: never list sensitive paths; use proper access controls instead of obscurity |
 | Custom wordlist (`fsocity.dic`) served publicly | High | Never expose wordlists, dictionaries, or any non-public asset from the webroot |
 | WordPress login username enumeration | Medium | Disable login error message differentiation (use a plugin like WP Cerber or add a filter to `login_errors`) |
 | Weak WordPress password (`ER28-0652`) brute-forceable from a 11K wordlist | High | Use a randomly generated password; enable login attempt limiting |
 | WordPress Theme Editor enabled for authenticated users | Critical | Disable the theme/plugin editor in `wp-config.php`: `define('DISALLOW_FILE_EDIT', true)` |
 | Raw MD5 password hash for system user | Critical | Use properly salted hashes (bcrypt, sha512crypt) for system user passwords |
-| SUID bit on ancient nmap v3.81 with interactive mode | Critical | Remove SUID from any binary not explicitly requiring it; replace nmap v3.81 with a modern version — interactive mode was removed specifically because of this escalation path |
+| SUID bit on ancient nmap v3.81 with interactive mode | Critical | Remove SUID from any binary not explicitly requiring it; replace nmap v3.81 with a modern version: interactive mode was removed specifically because of this escalation path |
 
 ---
 
 ## 💡 Key Takeaway
 
-> 💡 **Takeaway:** Always deduplicate custom wordlists before feeding them to Hydra — 858,160 entries shrunk to 11,451 is a 75× speed improvement for zero information loss. The extra 30 seconds of `sort | uniq` preprocessing is the difference between a 5-minute brute force and an all-night one.
+> 💡 **Takeaway:** Always deduplicate custom wordlists before feeding them to Hydra: 858,160 entries shrunk to 11,451 is a 75× speed improvement for zero information loss. The extra 30 seconds of `sort | uniq` preprocessing is the difference between a 5-minute brute force and an all-night one.
 
 ---
 
 ## 🔁 If I Did It Again
 
-Skip Metasploit's `wp_crop_rce` entirely and go straight to the theme editor — authenticated WordPress code execution via theme file editing is faster, more reliable, and requires no dependencies beyond a text editor and a listener. Also specify `--format=Raw-MD5` in John immediately rather than letting it auto-detect.
+Skip Metasploit's `wp_crop_rce` entirely and go straight to the theme editor: authenticated WordPress code execution via theme file editing is faster, more reliable, and requires no dependencies beyond a text editor and a listener. Also specify `--format=Raw-MD5` in John immediately rather than letting it auto-detect.
 
 ---
 

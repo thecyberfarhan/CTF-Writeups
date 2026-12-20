@@ -1,4 +1,4 @@
-# THM — Relevant
+# THM: Relevant
 
 ```
 ██████╗ ███████╗██╗     ███████╗██╗   ██╗ █████╗ ███╗   ██╗████████╗
@@ -34,8 +34,8 @@
 
 ## Progress Checklist
 
-- [x] Port scan — 80 & 49663 (IIS), 135/139/445 (SMB), 3389 (RDP), 49666/49667 (RPC)
-- [x] Listed SMB shares with a null session — found a non-default share, `nt4wrksv`
+- [x] Port scan: 80 & 49663 (IIS), 135/139/445 (SMB), 3389 (RDP), 49666/49667 (RPC)
+- [x] Listed SMB shares with a null session: found a non-default share, `nt4wrksv`
 - [x] Read `nt4wrksv` anonymously; pulled `passwords.txt`
 - [x] Base64-decoded two credentials: `Bob` and `Bill`
 - [x] Confirmed `Bob` has READ/WRITE on `nt4wrksv`
@@ -64,13 +64,13 @@
 
 ## TL;DR
 
-Relevant is a Windows/IIS box with an anonymously readable SMB share, `nt4wrksv`, containing a `passwords.txt` of base64-encoded credentials for `Bob` and `Bill`. The same share is writable by `Bob` **and** is served by IIS on port 49663 as `/nt4wrksv/`, so anything written to the share is reachable (and executable) over HTTP. Dropping an ASPX webshell into the share and requesting it gives command execution as `iis apppool\defaultapppool`. That account holds `SeImpersonatePrivilege`, so PrintSpoofer escalates straight to `NT AUTHORITY\SYSTEM`. The user flag is actually readable from the webshell alone — the service account can read Bob's desktop — so you get `user.txt` before you even escalate.
+Relevant is a Windows/IIS box with an anonymously readable SMB share, `nt4wrksv`, containing a `passwords.txt` of base64-encoded credentials for `Bob` and `Bill`. The same share is writable by `Bob` **and** is served by IIS on port 49663 as `/nt4wrksv/`, so anything written to the share is reachable (and executable) over HTTP. Dropping an ASPX webshell into the share and requesting it gives command execution as `iis apppool\defaultapppool`. That account holds `SeImpersonatePrivilege`, so PrintSpoofer escalates straight to `NT AUTHORITY\SYSTEM`. The user flag is actually readable from the webshell alone: the service account can read Bob's desktop, so you get `user.txt` before you even escalate.
 
 ---
 
 ## Introduction
 
-Relevant is a medium-rated Windows machine that chains two very common real-world findings: credentials sitting in a readable file share, and a writable directory that happens to be inside a web root. Neither is exotic; both show up constantly in internal engagements. The nice twist is that the writable SMB share and an IIS virtual directory are the *same folder* on different ports — write over SMB, execute over HTTP. The escalation is the canonical Windows service-account move: any token-holder with `SeImpersonatePrivilege` is one "potato" away from SYSTEM.
+Relevant is a medium-rated Windows machine that chains two very common real-world findings: credentials sitting in a readable file share, and a writable directory that happens to be inside a web root. Neither is exotic; both show up constantly in internal engagements. The nice twist is that the writable SMB share and an IIS virtual directory are the *same folder* on different ports: write over SMB, execute over HTTP. The escalation is the canonical Windows service-account move: any token-holder with `SeImpersonatePrivilege` is one "potato" away from SYSTEM.
 
 ---
 
@@ -134,7 +134,7 @@ Bob - !P@$$W0rD!123
 Bill - Juw4nnaM4n420696969!$$$
 ```
 
-"Encoded" is not "encrypted" — base64 is reversible by anyone.
+"Encoded" is not "encrypted": base64 is reversible by anyone.
 
 ---
 
@@ -193,7 +193,7 @@ curl -s "http://10.48.143.113:49663/nt4wrksv/cmd.aspx?cmd=whoami"
 
 ## Shell / Initial Access
 
-Command execution as `iis apppool\defaultapppool`. The user flag was readable immediately — the app-pool identity can read Bob's desktop:
+Command execution as `iis apppool\defaultapppool`. The user flag was readable immediately: the app-pool identity can read Bob's desktop:
 
 ```bash
 curl -s "http://10.48.143.113:49663/nt4wrksv/cmd.aspx?cmd=type%20C:\Users\Bob\Desktop\user.txt"
@@ -226,9 +226,9 @@ SeCreateGlobalPrivilege       Enabled
 
 ## Exploitation
 
-Both tools were uploaded the same way as the webshell — written to `nt4wrksv` over SMB, run through the webshell.
+Both tools were uploaded the same way as the webshell: written to `nt4wrksv` over SMB, run through the webshell.
 
-**GodPotato first — it failed to impersonate:**
+**GodPotato first: it failed to impersonate:**
 
 ```bash
 curl -s ".../cmd.aspx?cmd=C:\inetpub\wwwroot\nt4wrksv\GodPotato.exe%20-cmd%20%22cmd%20/c%20type%20C:\Users\Administrator\Desktop\root.txt%22"
@@ -239,7 +239,7 @@ curl -s ".../cmd.aspx?cmd=C:\inetpub\wwwroot\nt4wrksv\GodPotato.exe%20-cmd%20%22
 [!] Failed to impersonate security context token
 ```
 
-`0x80070005` is access-denied during the unmarshal — GodPotato didn't take on this build.
+`0x80070005` is access-denied during the unmarshal: GodPotato didn't take on this build.
 
 **PrintSpoofer worked:**
 
@@ -268,11 +268,11 @@ SYSTEM.
 
 ## Rabbit Holes
 
-**`Bill`'s credentials.** The second decoded account (`Bill : Juw4nnaM4n420696969!$$$`) authenticated nowhere useful — smbmap returned "Access denied" for every share. Only `Bob` mattered. Two credentials in a file doesn't mean both are live.
+**`Bill`'s credentials.** The second decoded account (`Bill : Juw4nnaM4n420696969!$$$`) authenticated nowhere useful: smbmap returned "Access denied" for every share. Only `Bob` mattered. Two credentials in a file doesn't mean both are live.
 
-**The first off-the-shelf ASPX shell.** The initial webshell I pulled down rendered its HTML form but wouldn't actually run a command through the query string — it expected its own POST fields (`xpath`/`xcmd`), and even then didn't execute in this setup. Writing a tiny purpose-built shell that reads `Request["cmd"]` was faster than fighting someone else's.
+**The first off-the-shelf ASPX shell.** The initial webshell I pulled down rendered its HTML form but wouldn't actually run a command through the query string: it expected its own POST fields (`xpath`/`xcmd`), and even then didn't execute in this setup. Writing a tiny purpose-built shell that reads `Request["cmd"]` was faster than fighting someone else's.
 
-**GodPotato.** I tried GodPotato before PrintSpoofer and it failed with `Failed to impersonate security context token` (`0x80070005`). Not every potato works on every build — when one fails at the impersonation step, swap it for another rather than assuming the privilege isn't exploitable.
+**GodPotato.** I tried GodPotato before PrintSpoofer and it failed with `Failed to impersonate security context token` (`0x80070005`). Not every potato works on every build: when one fails at the impersonation step, swap it for another rather than assuming the privilege isn't exploitable.
 
 **Capturing SYSTEM output.** PrintSpoofer's `-c` runs the command in a new process whose stdout doesn't return through the webshell. Redirecting to a file inside the web root (`> out.txt`) and fetching it over HTTP is the simplest way to read the result without a full reverse shell.
 
@@ -291,7 +291,7 @@ SYSTEM.
 
 **Anonymous SMB access.** `nt4wrksv` was readable (and, with weak creds, writable) without real authentication. File shares should require authentication, and non-default shares holding anything sensitive should never allow null/guest sessions.
 
-**Credentials in a share.** A `passwords.txt` on a readable share is game over, and base64 is not protection — it's an encoding anyone reverses in one command. Secrets do not belong in file shares in any form.
+**Credentials in a share.** A `passwords.txt` on a readable share is game over, and base64 is not protection: it's an encoding anyone reverses in one command. Secrets do not belong in file shares in any form.
 
 **Writable directory inside a web root.** The same folder being both an SMB share with write access and an IIS virtual directory meant uploaded files could be executed as code. Web roots must never be writable by untrusted users, and application directories should have script execution disabled unless required.
 
@@ -303,7 +303,7 @@ SYSTEM.
 
 ## Key Takeaway
 
-The whole foothold hinges on one observation: a writable SMB share and an IIS virtual directory were the same folder. Write a file over SMB on 445, execute it over HTTP on 49663. Whenever you find a writable share on a Windows web server, the immediate question is "is this folder also served by the web server?" — because if it is, write access becomes code execution.
+The whole foothold hinges on one observation: a writable SMB share and an IIS virtual directory were the same folder. Write a file over SMB on 445, execute it over HTTP on 49663. Whenever you find a writable share on a Windows web server, the immediate question is "is this folder also served by the web server?". Because if it is, write access becomes code execution.
 
 The escalation is the Windows reflex worth having memorised: on any service or IIS account, run `whoami /priv` first. `SeImpersonatePrivilege` = reach for a potato (PrintSpoofer, then others if it fails). It converts "I can run code as a low-priv service account" into SYSTEM almost every time.
 
@@ -311,9 +311,9 @@ The escalation is the Windows reflex worth having memorised: on any service or I
 
 ## If I Did It Again
 
-Check whether a writable share is web-served *before* writing anything else — one `curl` to `:49663/nt4wrksv/passwords.txt` confirmed the SMB-to-HTTP bridge in seconds and told me the whole plan.
+Check whether a writable share is web-served *before* writing anything else: one `curl` to `:49663/nt4wrksv/passwords.txt` confirmed the SMB-to-HTTP bridge in seconds and told me the whole plan.
 
-Skip GodPotato and go straight to PrintSpoofer on this build; I lost a couple of minutes to GodPotato's impersonation failure. When a potato fails at `UnmarshalObject` / impersonation, don't debug it — switch tools.
+Skip GodPotato and go straight to PrintSpoofer on this build; I lost a couple of minutes to GodPotato's impersonation failure. When a potato fails at `UnmarshalObject` / impersonation, don't debug it: switch tools.
 
 Write my own three-line ASPX shell from the start instead of downloading one; it reads `Request["cmd"]`, executes, and returns output with no fighting someone else's form fields.
 
