@@ -5,7 +5,7 @@
  ██║╚██╔╝██║██╔══██╗     ██╔══██╗██║   ██║██╔══██╗██║   ██║   ██║
  ██║ ╚═╝ ██║██║  ██║     ██║  ██║╚██████╔╝██████╔╝╚██████╔╝   ██║
  ╚═╝     ╚═╝╚═╝  ╚═╝     ╚═╝  ╚═╝ ╚═════╝ ╚═════╝  ╚═════╝   ╚═╝
-              TryHackMe — Mr Robot CTF
+              TryHackMe: Mr Robot CTF
 ```
 
 > 👤 **Author:** farhan | 📅 **Date:** 2026-06-19 | 🏠 **Platform:** TryHackMe | 💀 **Difficulty:** Medium | ⭐ **Rating:** ⭐⭐⭐☆☆

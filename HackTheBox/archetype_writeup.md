@@ -5,7 +5,7 @@
  ██╔══██║██╔══██╗██║     ██╔══██║██╔══╝     ██║     ╚██╔╝  ██╔═══╝ ██╔══╝
  ██║  ██║██║  ██║╚██████╗██║  ██║███████╗   ██║      ██║   ██║     ███████╗
  ╚═╝  ╚═╝╚═╝  ╚═╝ ╚═════╝╚═╝  ╚═╝╚══════╝   ╚═╝      ╚═╝   ╚═╝     ╚══════╝
-              Hack The Box — Archetype
+              Hack The Box: Archetype
 ```
 
 > 👤 **Author:** farhan | 📅 **Date:** 2026-10-14 | 🏠 **Platform:** Hack The Box | 💀 **Difficulty:** Very Easy (Starting Point) | ⭐ **Rating:** ⭐⭐⭐☆☆

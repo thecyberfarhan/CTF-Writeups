@@ -5,7 +5,7 @@
  ██║       ╚██╔╝  ██╔══██╗██║   ██║██╔══██╗██║   ██║
  ╚██████╗   ██║   ██████╔╝╚██████╔╝██║  ██║╚██████╔╝
   ╚═════╝   ╚═╝   ╚═════╝  ╚═════╝ ╚═╝  ╚═╝ ╚═════╝
-           TryHackMe — Cyborg
+           TryHackMe: Cyborg
 ```
 
 > 👤 **Author:** farhan | 📅 **Date:** 2026-06-14 | 🏠 **Platform:** TryHackMe | 💀 **Difficulty:** Easy | ⭐ **Rating:** ⭐⭐⭐☆☆

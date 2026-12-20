@@ -5,7 +5,7 @@
  ██║██║   ██║██║╚██╗██║██║   ██║   ██╔══╝
  ██║╚██████╔╝██║ ╚████║██║   ██║   ███████╗
  ╚═╝ ╚═════╝ ╚═╝  ╚═══╝╚═╝   ╚═╝   ╚══════╝
-            TryHackMe — Ignite
+            TryHackMe: Ignite
 ```
 
 > 👤 **Author:** farhan | 📅 **Date:** 2026-06-22 | 🏠 **Platform:** TryHackMe | 💀 **Difficulty:** Easy | ⭐ **Rating:** ⭐⭐☆☆☆

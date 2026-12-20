@@ -5,7 +5,7 @@
 ████╔╝██║██║  ██║██╔══██║  ╚██╔╝
 ╚██████╔╝██████╔╝██║  ██║   ██║
  ╚═════╝ ╚═════╝ ╚═╝  ╚═╝   ╚═╝
-      TryHackMe — 0day Machine
+      TryHackMe: 0day Machine
 ```
 
 > 👤 **Author:** farhan | 📅 **Date:** 2026-06-05 | 🏠 **Platform:** TryHackMe | 💀 **Difficulty:** Medium | ⭐ **Rating:** ⭐⭐⭐☆☆

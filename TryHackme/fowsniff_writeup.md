@@ -5,7 +5,7 @@
  ██╔══╝  ██║   ██║██║███╗██║╚════██║██║╚██╗██║██║██╔══╝  ██╔══╝
  ██║     ╚██████╔╝╚███╔███╔╝███████║██║ ╚████║██║██║     ██║
  ╚═╝      ╚═════╝  ╚══╝╚══╝ ╚══════╝╚═╝  ╚═══╝╚═╝╚═╝     ╚═╝
-              TryHackMe — Fowsniff CTF
+              TryHackMe: Fowsniff CTF
 ```
 
 > 👤 **Author:** farhan | 📅 **Date:** 2026-06-10 | 🏠 **Platform:** TryHackMe | 💀 **Difficulty:** Easy | ⭐ **Rating:** ⭐⭐☆☆☆

@@ -5,7 +5,7 @@
  ██╔══██╗██╔══╝     ██║   ██╔══██╗██║   ██║
  ██║  ██║███████╗   ██║   ██║  ██║╚██████╔╝
  ╚═╝  ╚═╝╚══════╝   ╚═╝   ╚═╝  ╚═╝ ╚═════╝ 
-              TryHackMe — Retro
+              TryHackMe: Retro
 ```
 
 > 👤 **Author:** farhan | 📅 **Date:** 2026-12-20 | 🏠 **Platform:** TryHackMe | 💀 **Difficulty:** Medium | ⭐ **Rating:** ⭐⭐⭐⭐☆

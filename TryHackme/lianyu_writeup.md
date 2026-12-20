@@ -5,7 +5,7 @@
  ██║     ██║██╔══██║██║╚██╗██║      ╚██╔╝  ██║   ██║
  ███████╗██║██║  ██║██║ ╚████║       ██║   ╚██████╔╝
  ╚══════╝╚═╝╚═╝  ╚═╝╚═╝  ╚═══╝       ╚═╝    ╚═════╝
-           TryHackMe — Lian Yu
+           TryHackMe: Lian Yu
 ```
 
 > 👤 **Author:** farhan | 📅 **Date:** 2026-06-07 | 🏠 **Platform:** TryHackMe | 💀 **Difficulty:** Medium | ⭐ **Rating:** ⭐⭐⭐☆☆

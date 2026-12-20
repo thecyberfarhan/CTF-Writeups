@@ -5,7 +5,7 @@
  ██╔══██╗██║██║     ██║     ██║██║╚██╗██║██║   ██║
  ██████╔╝██║███████╗███████╗██║██║ ╚████║╚██████╔╝
  ╚═════╝ ╚═╝╚══════╝╚══════╝╚═╝╚═╝  ╚═══╝ ╚═════╝
-              TryHackMe — Billing
+              TryHackMe: Billing
 ```
 
 > 👤 **Author:** farhan | 📅 **Date:** 2026-06-24 | 🏠 **Platform:** TryHackMe | 💀 **Difficulty:** Medium | ⭐ **Rating:** ⭐⭐⭐☆☆

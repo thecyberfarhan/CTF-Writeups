@@ -5,7 +5,7 @@
  ██║     ██╔══██║██╔═══╝
  ╚██████╗██║  ██║██║
   ╚═════╝╚═╝  ╚═╝╚═╝
-              Hack The Box — Cap
+              Hack The Box: Cap
 ```
 
 > 👤 **Author:** farhan | 📅 **Date:** 2026-10-15 | 🏠 **Platform:** Hack The Box | 💀 **Difficulty:** Easy | ⭐ **Rating:** ⭐⭐⭐☆☆

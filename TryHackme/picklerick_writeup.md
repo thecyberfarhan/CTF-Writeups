@@ -11,7 +11,7 @@
  ██╔══██╗██║██║     ██╔═██╗
  ██║  ██║██║╚██████╗██║  ██╗
  ╚═╝  ╚═╝╚═╝ ╚═════╝╚═╝  ╚═╝
-     TryHackMe — Pickle Rick
+     TryHackMe: Pickle Rick
 ```
 
 > 👤 **Author:** farhan | 📅 **Date:** 2026-06-06 | 🏠 **Platform:** TryHackMe | 💀 **Difficulty:** Easy | ⭐ **Rating:** ⭐⭐☆☆☆

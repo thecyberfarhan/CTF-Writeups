@@ -11,7 +11,7 @@
  ██╔═══╝ ██║     ██╔══██║   ██║      ██║   ██╔══╝  ██╔══██╗
  ██║     ███████╗██║  ██║   ██║      ██║   ███████╗██║  ██║
  ╚═╝     ╚══════╝╚═╝  ╚═╝   ╚═╝      ╚═╝   ╚══════╝╚═╝  ╚═╝
-           TryHackMe — Silver Platter
+           TryHackMe: Silver Platter
 ```
 
 > 👤 **Author:** farhan | 📅 **Date:** 2026-06-16 | 🏠 **Platform:** TryHackMe | 💀 **Difficulty:** Medium | ⭐ **Rating:** ⭐⭐⭐☆☆

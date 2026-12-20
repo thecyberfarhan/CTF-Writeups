@@ -5,7 +5,7 @@
  ██╔══██╗██║   ██║██║   ██║   ██║   ██║╚██╔╝██║██╔══╝
  ██║  ██║╚██████╔╝╚██████╔╝   ██║   ██║ ╚═╝ ██║███████╗
  ╚═╝  ╚═╝ ╚═════╝  ╚═════╝    ╚═╝   ╚═╝     ╚═╝╚══════╝
-            TryHackMe — RootMe
+            TryHackMe: RootMe
 ```
 
 > 👤 **Author:** farhan | 📅 **Date:** 2026-06-07 | 🏠 **Platform:** TryHackMe | 💀 **Difficulty:** Easy | ⭐ **Rating:** ⭐⭐☆☆☆

@@ -5,7 +5,7 @@
  ██╔══██╗██║     ██║   ██║██║   ██║
  ██████╔╝███████╗╚██████╔╝╚██████╔╝
  ╚═════╝ ╚══════╝ ╚═════╝  ╚═════╝
-        TryHackMe — Blog
+        TryHackMe: Blog
 ```
 
 > 👤 **Author:** farhan | 📅 **Date:** 2026-06-17 | 🏠 **Platform:** TryHackMe | 💀 **Difficulty:** Medium | ⭐ **Rating:** ⭐⭐⭐☆☆
