@@ -52,7 +52,7 @@
 
 ## ⚡ TL;DR
 
-Nmap fingerprinned Webmin 1.890 on port 10000. That version contains a supply-chain backdoor (CVE-2019-15107) introduced into the official download. Metasploit's `webmin_backdoor` module landed a root shell in one run, no credentials, no pivoting, no escalation needed.
+Nmap fingerprinted Webmin 1.890 on port 10000. That version contains a supply-chain backdoor (CVE-2019-15107) introduced into the official download. Metasploit's `webmin_backdoor` module landed a root shell in one run, no credentials, no pivoting, no escalation needed.
 
 ---
 
